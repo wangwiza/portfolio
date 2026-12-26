@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getJournalPosts } from '../../utils/content';
+import { formatDate } from '../../utils/date';
+
+const posts = await getJournalPosts();
+---
+
+<BaseLayout title="Journal" description="Notes, write-ups, and things I'm learning.">
+  <h1>Journal</h1>
+  <p>Notes, write-ups, and things I'm learning.</p>
+
+  {
+    posts.length === 0 ? (
+      <p>No entries yet.</p>
+    ) : (
+      <ul>
+        {posts.map((post) => (
+          <li>
+            <article>
+              <h2>
+                <a href={`/journal/${post.id}`}>{post.data.title}</a>
+              </h2>
+              <time datetime={post.data.pubDate.toISOString()}>
+                {formatDate(post.data.pubDate)}
+              </time>
+              <p>{post.data.description}</p>
+            </article>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</BaseLayout>

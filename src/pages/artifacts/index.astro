@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArtifactCard from '../../components/ArtifactCard.astro';
+import { getArtifacts } from '../../utils/content';
+
+const artifacts = await getArtifacts();
+const groups = [
+  {
+    title: 'Professional work',
+    items: artifacts.filter((artifact) => artifact.data.category === 'professional'),
+  },
+  {
+    title: 'Personal work',
+    items: artifacts.filter((artifact) => artifact.data.category === 'personal'),
+  },
+].filter((group) => group.items.length > 0);
+---
+
+<BaseLayout title="Artifacts" description="Professional and personal work.">
+  <h1>Artifacts</h1>
+  <p>Professional work and personal projects. Each entry lives in <code>src/content/artifacts/</code>.</p>
+
+  {
+    groups.length === 0 ? (
+      <p>No artifacts yet.</p>
+    ) : (
+      groups.map((group) => (
+        <section>
+          <h2>{group.title}</h2>
+          {group.items.map((artifact) => (
+            <ArtifactCard artifact={artifact} />
+          ))}
+        </section>
+      ))
+    )
+  }
+</BaseLayout>

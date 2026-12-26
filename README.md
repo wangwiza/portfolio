@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# wangwiza.github.io
 
-## Getting Started
+Personal portfolio and journal built with [Astro](https://astro.build) and deployed as a static
+site to GitHub Pages.
 
-First, run the development server:
+## Project structure
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```text
+/
+├── public/                  # static files served as-is (favicon, fonts, robots.txt)
+├── src/
+│   ├── assets/              # content images, optimized at build time
+│   │   ├── artifacts/<slug>/
+│   │   └── journal/<slug>/
+│   ├── components/
+│   │   ├── Header.astro
+│   │   ├── Footer.astro
+│   │   └── ArtifactCard.astro
+│   ├── content/
+│   │   ├── artifacts/       # Markdown artifact entries (professional + personal)
+│   │   └── journal/         # Markdown journal entries
+│   ├── layouts/
+│   │   └── BaseLayout.astro # shared <head>, fonts, header, main, footer
+│   ├── pages/
+│   │   ├── index.astro              # /
+│   │   ├── origins.astro            # /origins
+│   │   ├── artifacts/
+│   │   │   ├── index.astro          # /artifacts
+│   │   │   └── [slug].astro         # /artifacts/:slug
+│   │   └── journal/
+│   │       ├── index.astro          # /journal
+│   │       └── [slug].astro         # /journal/:slug
+│   ├── utils/
+│   ├── consts.ts            # site title, description, author, social links
+│   └── content.config.ts    # content collection schemas
+├── astro.config.mjs
+└── package.json
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Navigation has three lowercase links — artifacts, journal, and origins — and the site title
+links home. The header and footer use the HYWenHei font (`public/zh-cn.woff2`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Adding content
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Content is defined with Astro content collections. Each Markdown file becomes a page:
 
-## Learn More
+- **Journal entry:** create `src/content/journal/my-post.md` → `/journal/my-post/`
+- **Artifact:** create `src/content/artifacts/my-artifact.md` → `/artifacts/my-artifact/`
 
-To learn more about Next.js, take a look at the following resources:
+Journal entries support these frontmatter fields:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Field         | Required | Notes                                            |
+| ------------- | -------- | ------------------------------------------------ |
+| `title`       | yes      | Entry title                                      |
+| `description` | yes      | Short summary shown in lists and meta tags       |
+| `pubDate`     | yes      | `YYYY-MM-DD`; lists are sorted newest first      |
+| `tags`        | no       | List of strings                                  |
+| `draft`       | no       | `true` hides the entry in production builds      |
+| `cover`       | no       | Relative path to an image, e.g. `../../assets/journal/my-post/cover.png` |
+| `coverAlt`    | no       | Alt text for the cover image                     |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Artifacts support all of the above plus:
 
-## Deploy on Vercel
+| Field         | Required | Notes                                                    |
+| ------------- | -------- | -------------------------------------------------------- |
+| `category`    | yes      | `professional` or `personal`; groups entries on `/artifacts` |
+| `repo`        | no       | Full URL to source code                                  |
+| `url`         | no       | Full URL to a live site                                  |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Artifacts with `category: professional` are listed under "Professional work" and those with
+`category: personal` under "Personal work".
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Images
+
+- **Content images** (covers, screenshots, diagrams): put them in
+  `src/assets/<artifacts|journal>/<slug>/` and reference them from frontmatter with a relative
+  path. Astro resizes and converts them to WebP automatically.
+- **Static files** (favicons, fonts, social preview images): put them in `public/` and
+  reference them with an absolute path like `/favicon.svg`.
+
+### Home page
+
+The home page renders the title "WILLIAM WANG" in the Genshin Impact DRIP font
+(`public/genshin_impact_drip_font.woff2`) and the subtitle in the Teyvat Black font
+(`public/teyvat-script.woff2`). Styling is scoped to `src/pages/index.astro`.
+
+## Commands
+
+| Command                   | Action                                           |
+| :------------------------ | :----------------------------------------------- |
+| `npm install`             | Installs dependencies                            |
+| `npm run dev`             | Starts local dev server at `localhost:4321`      |
+| `npm run build`           | Builds the production site to `./dist/`          |
+| `npm run preview`         | Previews the build locally                       |
+| `npm run astro ...`       | Runs CLI commands like `astro add`, `astro check` |
