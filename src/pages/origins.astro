@@ -4,28 +4,43 @@ import { SITE } from '../consts';
 ---
 
 <BaseLayout title="origins" description={`About ${SITE.author}.`}>
-  <h1>william wang <span class="cn" lang="zh-Hans">子昂 王</span></h1>
-
+  <h1>william wang&emsp;<span class="cn" lang="zh-Hans">子昂 王</span></h1>
+  <h2>software engineer&emsp;montréal</h2>
   <p>
-    Hi, I'm {SITE.author}. I'm a developer interested in building thoughtful tools and
-    experiences for the web. This page is a placeholder — replace it with your own story.
+    Building systems with creativity and craftmanship.<br>
+    
   </p>
 
-  <h2>what i do</h2>
+  <h2>contact</h2>
+  <ul>
+    <li>email: <a href={`mailto:${SITE.email}`}>wzaw.wang@gmail.com</a></li>
+    <li>linkedin: <a href={SITE.linkedin} target="_blank" rel="noopener noreferrer">linkedin.com/in/wangwiza</a></li>
+    <li>github: <a href={SITE.github} target="_blank" rel="noopener noreferrer">github.com/wangwiza</a></li>
+  </ul>
+
+  <h2>statement</h2>
   <p>
-    Describe your work, the kinds of problems you enjoy solving, and the technologies you
-    reach for most often.
+    I think of Software Engineering as an art form; there is creativity and craftmanship to it.
+    <br><br>
+    By creativity, it’s partly in the aesthetics sense, where my tastes dictate how the system or product I build feels and looks; and partly in the limitless sense, a feeling of endless possibilities to what you can make (especially if I were also adept in hardware/mechanical/electrical/robotics stuff...)
+    <br><br>
+    By craftmanship, it's partly in the skill expression sense, like writing beautiful code, designing efficient architectures, or being very good at vim bindings; and partly in the intention sense, a deliberate choice in what you build, what impact you want to have.
+    <br><br>
+
+    tl;dr I like software engineering because it’s fulfilling through what I build, how I build, and why I build. It’s easy to imbue myself in the craft.
   </p>
 
-  <h2>get in touch</h2>
-  <p>
-    The best way to reach me is on <a href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub</a>. Add your email or other
-    social links here when you're ready.
-  </p>
+  <h2>education</h2>
+  <ul>
+    <li>2026, B.Eng in Software Engineering (Co-op), McGill University</li>
+    <li>2025, Exchange semester, National University of Singapore</li>
+    <li>2003, Born in Quebec City, QC</li>
+  </ul>
+
 </BaseLayout>
 
 <style>
-  .cn {
-    font-family: var(--font-shippori-mincho), serif;
-  }
+.cn {
+  font-family: var(--font-shippori-mincho), serif;
+}
 </style>
