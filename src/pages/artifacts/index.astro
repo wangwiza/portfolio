@@ -19,7 +19,6 @@ const groups = [
 <BaseLayout title="artifacts" description="Professional and personal work.">
   <div class="artifacts-page">
     <h1>artifacts</h1>
-    <p class="intro">Selected professional work and personal projects.</p>
 
     {
       groups.length === 0 ? (
@@ -41,8 +40,8 @@ const groups = [
 </BaseLayout>
 
 <style>
-  .intro {
-    margin-bottom: 2rem;
+  .artifacts-page > section:first-of-type {
+    margin-top: 2rem;
   }
 
   section + section {

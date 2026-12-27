@@ -34,7 +34,7 @@ export default defineConfig({
       optimizedFallbacks: false,
       options: {
         experimental: {
-          glyphs: ['子', '昂'],
+          glyphs: ['子', '昂', '王'],
         },
       },
     },
