@@ -129,7 +129,7 @@ import Staff from '../assets/home/staff.svg';
     top: 0;
     left: 50%;
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     width: max-content;
     transform: translateX(-50%);
     cursor: default;
@@ -148,7 +148,7 @@ import Staff from '../assets/home/staff.svg';
     position: relative;
     display: inline-grid;
     grid-template-columns: 0fr;
-    align-items: baseline;
+    align-items: start;
     transition: grid-template-columns 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -256,7 +256,7 @@ import Staff from '../assets/home/staff.svg';
     position: relative;
     display: inline-grid;
     grid-template-columns: auto auto auto;
-    align-items: baseline;
+    align-items: start;
     min-width: 0;
     overflow-x: clip;
     overflow-y: visible;
@@ -265,7 +265,7 @@ import Staff from '../assets/home/staff.svg';
 
   .given-col {
     display: inline-grid;
-    align-items: baseline;
+    align-items: start;
     justify-items: center;
     min-width: 0;
   }
@@ -364,7 +364,7 @@ import Staff from '../assets/home/staff.svg';
     font-size: 0.36em;
     letter-spacing: 0.02em;
     opacity: 0;
-    transform: translateY(-2.5em);
+    transform: translateY(-1.05em);
     transform-origin: center bottom;
     transition:
       font-size 0.65s cubic-bezier(0.22, 1, 0.36, 1),
@@ -450,7 +450,18 @@ import Staff from '../assets/home/staff.svg';
         title.querySelectorAll<HTMLElement>('.token-name .letter, .token-surname .letter'),
       );
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const LOOP_HOLD = 700;
+      // Visible holds on the opening and closing title states, in milliseconds.
+      const INITIAL_HOLD = 2000;
+      const FINAL_HOLD = 2000;
+      const FINAL_ENTRANCE = 1000; // 650ms token flip + 350ms slide/ornament fade-in
+      const FINAL_EXIT = 350;
+      const FINAL_SETTLE_BUFFER = 100;
+      const STAGE_1_AT = INITIAL_HOLD;
+      const STAGE_2_AT = STAGE_1_AT + 950;
+      const STAGE_3_AT = STAGE_2_AT + 950;
+      const FLIP_AT = STAGE_3_AT + 900;
+      const COLLAPSE_AT =
+        FLIP_AT + FINAL_ENTRANCE + FINAL_HOLD + FINAL_EXIT + FINAL_SETTLE_BUFFER;
       let playing = false;
       let timers: number[] = [];
       let animations = new Set<Animation>();
@@ -491,10 +502,9 @@ import Staff from '../assets/home/staff.svg';
         for (const letter of targetLetters) letter.style.transform = '';
         title.classList.remove('is-resetting', 'is-collapsing');
         playing = false;
+        clearTimers();
         if (!reducedMotion && !disposed) {
-          schedule(() => {
-            if (!playing) play();
-          }, LOOP_HOLD);
+          play();
         }
       }
 
@@ -607,15 +617,15 @@ import Staff from '../assets/home/staff.svg';
 
         schedule(() => {
           title.dataset.stage = '1';
-        }, 300);
+        }, STAGE_1_AT);
         schedule(() => {
           title.dataset.stage = '2';
-        }, 1250);
+        }, STAGE_2_AT);
         schedule(() => {
           title.dataset.stage = '3';
-        }, 2200);
-        schedule(flipToFinal, 3100);
-        schedule(collapseAndExpand, 6550);
+        }, STAGE_3_AT);
+        schedule(flipToFinal, FLIP_AT);
+        schedule(collapseAndExpand, COLLAPSE_AT);
       }
 
       function replay() {
@@ -651,7 +661,7 @@ import Staff from '../assets/home/staff.svg';
           resumeOnVisible = !reducedMotion;
         } else if (pendingStart) {
           pendingStart = false;
-          if (!reducedMotion) schedule(play, 200);
+          if (!reducedMotion) play();
         } else if (resumeOnVisible) {
           resumeOnVisible = false;
           if (!reducedMotion) replay();
@@ -674,7 +684,7 @@ import Staff from '../assets/home/staff.svg';
               pendingStart = true;
               return;
             }
-            schedule(play, 200);
+            play();
           });
         });
       }
