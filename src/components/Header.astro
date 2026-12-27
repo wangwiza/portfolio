@@ -116,9 +116,8 @@ function isActive(href: string): boolean {
 </style>
 
 <script>
-  const root = document.documentElement;
-
   function syncThemeToggle() {
+    const root = document.documentElement;
     const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     for (const toggle of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
       toggle.setAttribute('aria-label', `Switch to ${next} mode`);
@@ -134,11 +133,15 @@ function isActive(href: string): boolean {
       const target = event.target;
       if (!(target instanceof Element) || !target.closest('[data-theme-toggle]')) return;
 
+      const root = document.documentElement;
       const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
       root.dataset.theme = next;
       try {
         localStorage.setItem('theme', next);
       } catch {}
+      (
+        window as typeof window & { __preloadBurnBackdrops?: (theme: string) => void }
+      ).__preloadBurnBackdrops?.(next);
       syncThemeToggle();
     });
 

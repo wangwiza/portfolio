@@ -32,17 +32,41 @@ const usesMincho = isHome || path === '/origins';
     <Font cssVariable="--font-source-sans-3" preload />
     <Font cssVariable="--font-source-serif-4" preload />
     {usesMincho && <Font cssVariable="--font-shippori-mincho" preload />}
+    <link rel="preload" as="image" href="/burn-mask-old-left.webp" />
+    <link rel="preload" as="image" href="/burn-mask-new-left.webp" />
+    <link rel="preload" as="image" href="/burn-mask-old-right.webp" />
+    <link rel="preload" as="image" href="/burn-mask-new-right.webp" />
     <script is:inline>
       (() => {
+        const preloadBurnBackdrops = (theme) => {
+          const suffix = theme === 'dark' ? '-dark' : '';
+          for (const side of ['left', 'right']) {
+            const href = `/burn-backdrop-${side}${suffix}.webp`;
+            if (
+              document.querySelector(`link[rel="preload"][as="image"][href="${href}"]`)
+            )
+              continue;
+            const link = document.createElement('link');
+            link.rel = 'preload';
+            link.as = 'image';
+            link.href = href;
+            document.head.appendChild(link);
+          }
+        };
+        window.__preloadBurnBackdrops = preloadBurnBackdrops;
+
         const applyTheme = () => {
           let stored = null;
           try {
             stored = localStorage.getItem('theme');
           } catch {}
-          const dark =
+          const theme =
             stored === 'dark' ||
-            (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+            (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+              ? 'dark'
+              : 'light';
+          document.documentElement.dataset.theme = theme;
+          preloadBurnBackdrops(theme);
         };
 
         applyTheme();
@@ -50,6 +74,82 @@ const usesMincho = isHome || path === '/origins';
         if (!window.__themeSync) {
           window.__themeSync = true;
           document.addEventListener('astro:after-swap', applyTheme);
+        }
+      })();
+    </script>
+    <script is:inline>
+      (() => {
+        const currentRoot = () => document.documentElement;
+        const setOrigin = (origin) => {
+          window.__burnOrigin = origin;
+          currentRoot().dataset.burnOrigin = origin;
+        };
+
+        setOrigin(window.__burnOrigin || 'left');
+
+        if (!window.__burnOriginBound) {
+          window.__burnOriginBound = true;
+
+          document.addEventListener(
+            'click',
+            (event) => {
+              const target = event.target instanceof Element ? event.target.closest('a[href]') : null;
+              if (!target) return;
+              if (
+                event.defaultPrevented ||
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+                return;
+              if ((target.target && target.target !== '_self') || target.hasAttribute('download')) return;
+
+              let url;
+              try {
+                url = new URL(target.href, location.href);
+              } catch {
+                return;
+              }
+              if (url.origin !== location.origin) return;
+
+              const normalizePath = (pathname) => pathname.replace(/\/+$/, '') || '/';
+              const current = new URL(location.href);
+              if (
+                normalizePath(url.pathname) === normalizePath(current.pathname) &&
+                url.search === current.search
+              ) {
+                event.preventDefault();
+                if (url.hash !== current.hash && url.hash) location.hash = url.hash;
+                return;
+              }
+
+              let origin;
+              if (target.closest('nav')) {
+                origin = 'right';
+              } else if (target.closest('header')) {
+                origin = 'left';
+              } else {
+                const rect = target.getBoundingClientRect();
+                origin = rect.left + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
+              }
+              setOrigin(origin);
+            },
+            true,
+          );
+
+          document.addEventListener('astro:before-swap', (event) => {
+            const origin = window.__burnOrigin || 'left';
+            currentRoot().dataset.burnOrigin = origin;
+            try {
+              event.newDocument.documentElement.dataset.burnOrigin = origin;
+            } catch {}
+          });
+
+          document.addEventListener('astro:after-swap', () => {
+            currentRoot().dataset.burnOrigin = window.__burnOrigin || 'left';
+          });
         }
       })();
     </script>
@@ -163,10 +263,24 @@ const usesMincho = isHome || path === '/origins';
   }
 
   ::view-transition {
-    background-image: url('/burn-backdrop.svg');
+    background-image: url('/burn-backdrop-left.webp');
     background-repeat: no-repeat;
-    background-size: 300% 100%;
-    animation: burn-sweep 0.95s cubic-bezier(0.37, 0, 0.25, 1) both;
+    background-position: left top;
+    background-size: 0vmax 0vmax;
+    animation: burn-backdrop 0.8s cubic-bezier(0.3, 0, 0.3, 1) both;
+  }
+
+  :root[data-burn-origin='right']::view-transition {
+    background-image: url('/burn-backdrop-right.webp');
+    background-position: right top;
+  }
+
+  :root[data-theme='dark']::view-transition {
+    background-image: url('/burn-backdrop-left-dark.webp');
+  }
+
+  :root[data-theme='dark'][data-burn-origin='right']::view-transition {
+    background-image: url('/burn-backdrop-right-dark.webp');
   }
 
   ::view-transition-group(root),
@@ -177,34 +291,64 @@ const usesMincho = isHome || path === '/origins';
   ::view-transition-old(root),
   ::view-transition-new(root) {
     mask-repeat: no-repeat;
-    mask-size: 300% 100%;
     mask-mode: alpha;
     mix-blend-mode: normal;
-    animation-duration: 0.95s;
-    animation-timing-function: cubic-bezier(0.37, 0, 0.25, 1);
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
     animation-fill-mode: both;
   }
 
   ::view-transition-old(root) {
     z-index: 2;
-    mask-image: url('/burn-mask-old.svg');
-    animation-name: burn-sweep;
+    mask-image: linear-gradient(#fff, #fff), url('/burn-mask-old-left.webp');
+    mask-size: 100% 100%, 0vmax 0vmax;
+    mask-position: 0 0, 0 0;
+    mask-composite: exclude;
+    animation-name: burn-old;
+  }
+
+  :root[data-burn-origin='right']::view-transition-old(root) {
+    mask-image: linear-gradient(#fff, #fff), url('/burn-mask-old-right.webp');
+    mask-position: 0 0, 100% 0;
   }
 
   ::view-transition-new(root) {
     z-index: 1;
-    mask-image: url('/burn-mask-new.svg');
-    animation-name: burn-sweep;
+    mask-image: url('/burn-mask-new-left.webp');
+    mask-size: 0vmax 0vmax;
+    mask-position: 0 0;
+    animation-name: burn-new;
   }
 
-  @keyframes burn-sweep {
+  :root[data-burn-origin='right']::view-transition-new(root) {
+    mask-image: url('/burn-mask-new-right.webp');
+    mask-position: 100% 0;
+  }
+
+  @keyframes burn-old {
     from {
-      mask-position: 82% 0;
-      background-position: 82% 0;
+      mask-size: 100% 100%, 0vmax 0vmax;
     }
     to {
-      mask-position: 18% 0;
-      background-position: 18% 0;
+      mask-size: 100% 100%, 230vmax 230vmax;
+    }
+  }
+
+  @keyframes burn-new {
+    from {
+      mask-size: 0vmax 0vmax;
+    }
+    to {
+      mask-size: 230vmax 230vmax;
+    }
+  }
+
+  @keyframes burn-backdrop {
+    from {
+      background-size: 0vmax 0vmax;
+    }
+    to {
+      background-size: 230vmax 230vmax;
     }
   }
 

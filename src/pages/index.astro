@@ -450,33 +450,52 @@ import Staff from '../assets/home/staff.svg';
         title.querySelectorAll<HTMLElement>('.token-name .letter, .token-surname .letter'),
       );
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const LOOP_HOLD = 700;
       let playing = false;
       let timers: number[] = [];
-      let cancelled = false;
+      let animations = new Set<Animation>();
+      let generation = 0;
+      let disposed = false;
+      let pendingStart = false;
+      let resumeOnVisible = false;
 
       function schedule(callback: () => void, delay: number) {
-        timers.push(
-          window.setTimeout(() => {
-            if (!cancelled) callback();
-          }, delay),
-        );
+        const timer = window.setTimeout(() => {
+          if (!disposed) callback();
+        }, delay);
+        timers.push(timer);
       }
 
-      function setInteractive(interactive: boolean) {
-        if (interactive) {
-          title.setAttribute('role', 'button');
-          title.setAttribute('tabindex', '0');
-        } else {
-          title.removeAttribute('role');
-          title.removeAttribute('tabindex');
+      function clearTimers() {
+        timers.forEach((timer) => clearTimeout(timer));
+        timers = [];
+      }
+
+      function trackAnimation(animation: Animation) {
+        animations.add(animation);
+        const remove = () => animations.delete(animation);
+        animation.finished.then(remove, remove);
+        return animation;
+      }
+
+      function cancelAnimations() {
+        for (const animation of animations) {
+          try {
+            animation.cancel();
+          } catch {}
         }
+        animations.clear();
       }
 
       function finish() {
         for (const letter of targetLetters) letter.style.transform = '';
         title.classList.remove('is-resetting', 'is-collapsing');
         playing = false;
-        setInteractive(true);
+        if (!reducedMotion && !disposed) {
+          schedule(() => {
+            if (!playing) play();
+          }, LOOP_HOLD);
+        }
       }
 
       function flipToFinal() {
@@ -492,15 +511,18 @@ import Staff from '../assets/home/staff.svg';
           const dx = first.left - last.left;
           const dy = first.top - last.top;
           if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-          token.animate(
-            [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
-            { duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          trackAnimation(
+            token.animate(
+              [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+              { duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+            ),
           );
         }
       }
 
       function collapseAndExpand() {
         title.classList.add('is-collapsing');
+        const cycle = generation;
         const collapsing = Array.from(title.querySelectorAll<HTMLElement>('.letter:not(.drop)'));
         const bounds = title.getBoundingClientRect();
         const centerX = bounds.left + bounds.width / 2;
@@ -510,60 +532,69 @@ import Staff from '../assets/home/staff.svg';
           const rect = letter.getBoundingClientRect();
           const dx = centerX - (rect.left + rect.width / 2);
           const dy = centerY - (rect.top + rect.height / 2);
-          return letter.animate(
-            [{ transform: 'translate(0, 0)' }, { transform: `translate(${dx}px, ${dy}px)` }],
-            { duration: 450, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' },
+          return trackAnimation(
+            letter.animate(
+              [{ transform: 'translate(0, 0)' }, { transform: `translate(${dx}px, ${dy}px)` }],
+              { duration: 450, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' },
+            ),
           );
         });
 
-        Promise.all(collapseAnimations.map((animation) => animation.finished)).then(() => {
-          title.classList.add('is-resetting');
-          title.classList.remove('is-final');
-          title.dataset.stage = '0';
+        Promise.all(collapseAnimations.map((animation) => animation.finished.catch(() => null))).then(
+          () => {
+            if (disposed || cycle !== generation) return;
+            title.classList.add('is-resetting');
+            title.classList.remove('is-final');
+            title.dataset.stage = '0';
 
-          for (const animation of collapseAnimations) animation.cancel();
+            for (const animation of collapseAnimations) animation.cancel();
 
-          const offsets = new Map<HTMLElement, { dx: number; dy: number }>();
-          for (const letter of targetLetters) {
-            const rect = letter.getBoundingClientRect();
-            const dx = centerX - (rect.left + rect.width / 2);
-            const dy = centerY - (rect.top + rect.height / 2);
-            offsets.set(letter, { dx, dy });
-            letter.style.transform = `translate(${dx}px, ${dy}px)`;
-          }
+            const offsets = new Map<HTMLElement, { dx: number; dy: number }>();
+            for (const letter of targetLetters) {
+              const rect = letter.getBoundingClientRect();
+              const dx = centerX - (rect.left + rect.width / 2);
+              const dy = centerY - (rect.top + rect.height / 2);
+              offsets.set(letter, { dx, dy });
+              letter.style.transform = `translate(${dx}px, ${dy}px)`;
+            }
 
-          const expandAnimations = targetLetters.map((letter) => {
-            const { dx, dy } = offsets.get(letter)!;
-            return letter.animate(
-              [
-                { transform: `translate(${dx}px, ${dy}px)` },
-                { transform: 'translate(0, 0)' },
-              ],
-              { duration: 650, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' },
+            const expandAnimations = targetLetters.map((letter) => {
+              const { dx, dy } = offsets.get(letter)!;
+              return trackAnimation(
+                letter.animate(
+                  [
+                    { transform: `translate(${dx}px, ${dy}px)` },
+                    { transform: 'translate(0, 0)' },
+                  ],
+                  { duration: 650, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' },
+                ),
+              );
+            });
+
+            Promise.all(expandAnimations.map((animation) => animation.finished.catch(() => null))).then(
+              () => {
+                if (disposed || cycle !== generation) return;
+                for (const letter of targetLetters) letter.style.transform = '';
+                for (const animation of expandAnimations) animation.cancel();
+                finish();
+              },
             );
-          });
-
-          Promise.all(expandAnimations.map((animation) => animation.finished)).then(() => {
-            for (const letter of targetLetters) letter.style.transform = '';
-            for (const animation of expandAnimations) animation.cancel();
-            finish();
-          });
-        });
+          },
+        );
       }
 
       function resetToNameInstant() {
         for (const letter of targetLetters) letter.style.transform = '';
         title.classList.add('is-resetting');
-        title.classList.remove('is-final');
+        title.classList.remove('is-final', 'is-collapsing');
         title.dataset.stage = '0';
         title.getBoundingClientRect();
         title.classList.remove('is-resetting');
       }
 
       function play() {
-        if (playing || !title.isConnected) return;
+        if (playing || disposed || !title.isConnected) return;
         playing = true;
-        setInteractive(false);
 
         if (reducedMotion) {
           flipToFinal();
@@ -587,40 +618,80 @@ import Staff from '../assets/home/staff.svg';
         schedule(collapseAndExpand, 6550);
       }
 
+      function replay() {
+        if (disposed || !title.isConnected) return;
+        generation++;
+        clearTimers();
+        cancelAnimations();
+        playing = false;
+        pendingStart = false;
+        resumeOnVisible = false;
+        resetToNameInstant();
+        play();
+      }
+
       function onKeydown(event: KeyboardEvent) {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          play();
+          replay();
         }
       }
 
-      title.addEventListener('click', play);
-      title.addEventListener('keydown', onKeydown);
-
-      heroWindow.__heroCleanup = () => {
-        cancelled = true;
-        timers.forEach((timer) => clearTimeout(timer));
-        timers = [];
-        title.removeEventListener('click', play);
-        title.removeEventListener('keydown', onKeydown);
-      };
+      function onVisibilityChange() {
+        if (disposed) return;
+        if (document.hidden) {
+          const active = playing || timers.length > 0 || pendingStart;
+          if (!active) return;
+          generation++;
+          clearTimers();
+          cancelAnimations();
+          playing = false;
+          pendingStart = false;
+          resetToNameInstant();
+          resumeOnVisible = !reducedMotion;
+        } else if (pendingStart) {
+          pendingStart = false;
+          if (!reducedMotion) schedule(play, 200);
+        } else if (resumeOnVisible) {
+          resumeOnVisible = false;
+          if (!reducedMotion) replay();
+        }
+      }
 
       function autoplay() {
         if (reducedMotion) return;
-
+        const cycle = generation;
         const fonts = document.fonts;
         const fontLoad = fonts?.load
           ? fonts.load('1em "Genshin Impact Drip"').catch(() => {})
           : Promise.resolve();
 
         Promise.all([fontLoad, Promise.resolve(fonts?.ready)]).then(() => {
-          if (cancelled || !title.isConnected) return;
+          if (disposed || cycle !== generation || !title.isConnected) return;
           requestAnimationFrame(() => {
-            if (cancelled || !title.isConnected) return;
+            if (disposed || cycle !== generation || !title.isConnected) return;
+            if (document.hidden) {
+              pendingStart = true;
+              return;
+            }
             schedule(play, 200);
           });
         });
       }
+
+      title.addEventListener('click', replay);
+      title.addEventListener('keydown', onKeydown);
+      document.addEventListener('visibilitychange', onVisibilityChange);
+
+      heroWindow.__heroCleanup = () => {
+        disposed = true;
+        generation++;
+        clearTimers();
+        cancelAnimations();
+        title.removeEventListener('click', replay);
+        title.removeEventListener('keydown', onKeydown);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      };
 
       autoplay();
     };
