@@ -23,5 +23,20 @@ export default defineConfig({
       subsets: ['latin'],
       fallbacks: ['serif'],
     },
+    {
+      provider: fontProviders.google(),
+      name: 'Shippori Mincho',
+      cssVariable: '--font-shippori-mincho',
+      weights: ['400'],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['serif'],
+      optimizedFallbacks: false,
+      options: {
+        experimental: {
+          glyphs: ['子', '昂'],
+        },
+      },
+    },
   ],
 });

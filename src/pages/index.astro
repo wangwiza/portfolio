@@ -5,7 +5,50 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <BaseLayout>
   <section>
     <div class="hero-text">
-      <h1>WILLIAM WANG</h1>
+      <div class="title-wrap">
+        <span class="title-measure" aria-hidden="true">WILLIAM WANG</span>
+        <h1
+          class="hero-title"
+          data-title
+          data-stage="0"
+          role="button"
+          tabindex="0"
+          aria-label="William Wang — Wangwiza"
+        >
+          <span class="token token-name" aria-hidden="true">
+            <span class="letter"><span>W</span></span>
+            <span class="letter"><span>I</span></span>
+            <span class="letter drop"><span>L</span></span>
+            <span class="letter drop"><span>L</span></span>
+            <span class="letter drop"><span>I</span></span>
+            <span class="letter drop"><span>A</span></span>
+            <span class="letter drop"><span>M</span></span>
+          </span>
+          <span class="space space-before-given" aria-hidden="true"><span>&nbsp;</span></span>
+          <span class="token token-given" aria-hidden="true">
+            <span class="given-stack">
+              <span class="swap cn"><span class="swap-inner">子昂</span></span>
+              <span class="swap pinyin">
+                <span class="swap-inner">
+                  <span class="letter"><span>Z</span></span>
+                  <span class="letter drop"><span>I</span></span>
+                  <span class="letter drop"><span>&nbsp;</span></span>
+                  <span class="letter"><span>A</span></span>
+                  <span class="letter drop"><span>N</span></span>
+                  <span class="letter drop"><span>G</span></span>
+                </span>
+              </span>
+            </span>
+          </span>
+          <span class="space space-after-given" aria-hidden="true"><span>&nbsp;</span></span>
+          <span class="token token-surname" aria-hidden="true">
+            <span class="letter"><span>W</span></span>
+            <span class="letter"><span>A</span></span>
+            <span class="letter"><span>N</span></span>
+            <span class="letter"><span>G</span></span>
+          </span>
+        </h1>
+      </div>
       <p>Honing the craft of computational wizardry.</p>
     </div>
   </section>
@@ -34,12 +77,167 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     max-width: 100%;
   }
 
-  h1 {
+  .title-wrap {
+    position: relative;
+    display: inline-grid;
+  }
+
+  .title-measure,
+  .hero-title {
     margin: 0;
     font-family: 'Genshin Impact Drip', serif;
     font-size: clamp(2rem, 6vw, 3.5rem);
     font-weight: 400;
     line-height: 1.05;
+    white-space: nowrap;
+  }
+
+  .title-measure {
+    visibility: hidden;
+  }
+
+  .hero-title {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: flex;
+    align-items: baseline;
+    width: max-content;
+    transform: translateX(-50%);
+    cursor: default;
+  }
+
+  .hero-title[role='button'] {
+    cursor: pointer;
+  }
+
+  .token {
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  .token-given {
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    align-items: baseline;
+    transition: grid-template-columns 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hero-title[data-stage='1'] .token-given,
+  .hero-title[data-stage='2'] .token-given,
+  .hero-title[data-stage='3'] .token-given,
+  .hero-title[data-stage='4'] .token-given,
+  .hero-title.is-final .token-given {
+    grid-template-columns: 1fr;
+  }
+
+  .given-stack {
+    position: relative;
+    display: inline-grid;
+    align-items: baseline;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .hero-title.is-final .token-surname {
+    order: -1;
+  }
+
+  .letter {
+    display: inline-grid;
+    grid-template-columns: 1fr;
+    transition:
+      grid-template-columns 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.35s ease;
+  }
+
+  .letter > span {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .hero-title[data-stage='3'] .letter.drop,
+  .hero-title[data-stage='4'] .letter.drop {
+    grid-template-columns: 0fr;
+    opacity: 0;
+  }
+
+  .space {
+    display: inline-grid;
+    grid-template-columns: 1fr;
+    transition: grid-template-columns 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .space > span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: pre;
+  }
+
+  .space-after-given {
+    grid-template-columns: 0fr;
+  }
+
+  .hero-title[data-stage='1'] .space-after-given,
+  .hero-title[data-stage='2'] .space-after-given,
+  .hero-title[data-stage='3'] .space-after-given {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-title.is-resetting .letter,
+  .hero-title.is-resetting .space,
+  .hero-title.is-resetting .token-given,
+  .hero-title.is-resetting .swap {
+    transition: none;
+  }
+
+  .hero-title.is-collapsing .given-stack,
+  .hero-title.is-collapsing .swap > .swap-inner {
+    overflow: visible;
+  }
+
+  .hero-title.is-final .space {
+    grid-template-columns: 0fr;
+    transition: none;
+  }
+
+  .swap {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .cn {
+    font-family: var(--font-shippori-mincho), serif;
+    font-size: 0.92em;
+    line-height: 1;
+  }
+
+  .cn .swap-inner {
+    display: inline-block;
+  }
+
+  .pinyin {
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  .pinyin .swap-inner {
+    display: inline-flex;
+    align-items: baseline;
+    letter-spacing: 0.02em;
+  }
+
+  .hero-title[data-stage='1'] .cn {
+    opacity: 1;
+  }
+
+  .hero-title[data-stage='2'] .pinyin,
+  .hero-title[data-stage='3'] .pinyin,
+  .hero-title[data-stage='4'] .pinyin,
+  .hero-title.is-final .pinyin {
+    opacity: 1;
   }
 
   p {
@@ -50,4 +248,157 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     line-height: 1.4;
     text-wrap: balance;
   }
+
+  @media (max-width: 360px) {
+    .title-measure,
+    .hero-title {
+      font-size: 1.75rem;
+    }
+  }
 </style>
+
+<script>
+  const title = document.querySelector<HTMLElement>('[data-title]');
+
+  if (title) {
+    const tokens = Array.from(title.querySelectorAll<HTMLElement>('.token'));
+    const targetLetters = Array.from(
+      title.querySelectorAll<HTMLElement>('.token-name .letter, .token-surname .letter'),
+    );
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let playing = false;
+
+    function setInteractive(interactive: boolean) {
+      if (interactive) {
+        title.setAttribute('role', 'button');
+        title.setAttribute('tabindex', '0');
+      } else {
+        title.removeAttribute('role');
+        title.removeAttribute('tabindex');
+      }
+    }
+
+    function finish() {
+      for (const letter of targetLetters) letter.style.transform = '';
+      title.classList.remove('is-resetting', 'is-collapsing');
+      playing = false;
+      setInteractive(true);
+    }
+
+    function flipToFinal() {
+      const before = new Map(tokens.map((token) => [token, token.getBoundingClientRect()]));
+      title.dataset.stage = '4';
+      title.classList.add('is-final');
+
+      if (reducedMotion) return;
+
+      for (const token of tokens) {
+        const first = before.get(token)!;
+        const last = token.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+        token.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+          { duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      }
+    }
+
+    function collapseAndExpand() {
+      title.classList.add('is-collapsing');
+      const collapsing = Array.from(title.querySelectorAll<HTMLElement>('.letter:not(.drop)'));
+      const bounds = title.getBoundingClientRect();
+      const centerX = bounds.left + bounds.width / 2;
+      const centerY = bounds.top + bounds.height / 2;
+
+      const collapseAnimations = collapsing.map((letter) => {
+        const rect = letter.getBoundingClientRect();
+        const dx = centerX - (rect.left + rect.width / 2);
+        const dy = centerY - (rect.top + rect.height / 2);
+        return letter.animate(
+          [{ transform: 'translate(0, 0)' }, { transform: `translate(${dx}px, ${dy}px)` }],
+          { duration: 450, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' },
+        );
+      });
+
+      Promise.all(collapseAnimations.map((animation) => animation.finished)).then(() => {
+        title.classList.add('is-resetting');
+        title.classList.remove('is-final');
+        title.dataset.stage = '0';
+
+        for (const animation of collapseAnimations) animation.cancel();
+
+        const offsets = new Map<HTMLElement, { dx: number; dy: number }>();
+        for (const letter of targetLetters) {
+          const rect = letter.getBoundingClientRect();
+          const dx = centerX - (rect.left + rect.width / 2);
+          const dy = centerY - (rect.top + rect.height / 2);
+          offsets.set(letter, { dx, dy });
+          letter.style.transform = `translate(${dx}px, ${dy}px)`;
+        }
+
+        const expandAnimations = targetLetters.map((letter) => {
+          const { dx, dy } = offsets.get(letter)!;
+          return letter.animate(
+            [
+              { transform: `translate(${dx}px, ${dy}px)` },
+              { transform: 'translate(0, 0)' },
+            ],
+            { duration: 650, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' },
+          );
+        });
+
+        Promise.all(expandAnimations.map((animation) => animation.finished)).then(() => {
+          for (const letter of targetLetters) letter.style.transform = '';
+          for (const animation of expandAnimations) animation.cancel();
+          finish();
+        });
+      });
+    }
+
+    function resetToNameInstant() {
+      for (const letter of targetLetters) letter.style.transform = '';
+      title.classList.add('is-resetting');
+      title.classList.remove('is-final');
+      title.dataset.stage = '0';
+      title.getBoundingClientRect();
+      title.classList.remove('is-resetting');
+    }
+
+    function play() {
+      if (playing) return;
+      playing = true;
+      setInteractive(false);
+
+      if (reducedMotion) {
+        flipToFinal();
+        window.setTimeout(() => {
+          resetToNameInstant();
+          finish();
+        }, 1000);
+        return;
+      }
+
+      window.setTimeout(() => {
+        title.dataset.stage = '1';
+      }, 300);
+      window.setTimeout(() => {
+        title.dataset.stage = '2';
+      }, 1250);
+      window.setTimeout(() => {
+        title.dataset.stage = '3';
+      }, 2200);
+      window.setTimeout(flipToFinal, 3100);
+      window.setTimeout(collapseAndExpand, 4650);
+    }
+
+    title.addEventListener('click', play);
+    title.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        play();
+      }
+    });
+  }
+</script>
