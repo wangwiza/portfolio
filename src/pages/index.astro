@@ -24,8 +24,6 @@ import Staff from '../assets/home/staff.svg';
           class="hero-title"
           data-title
           data-stage="0"
-          role="button"
-          tabindex="0"
           aria-label="William Wang — Wangwiza"
         >
           <span class="token token-name" aria-hidden="true">
@@ -133,10 +131,6 @@ import Staff from '../assets/home/staff.svg';
     width: max-content;
     transform: translateX(-50%);
     cursor: default;
-  }
-
-  .hero-title[role='button'] {
-    cursor: pointer;
   }
 
   .token {
@@ -640,13 +634,6 @@ import Staff from '../assets/home/staff.svg';
         play();
       }
 
-      function onKeydown(event: KeyboardEvent) {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          replay();
-        }
-      }
-
       function onVisibilityChange() {
         if (disposed) return;
         if (document.hidden) {
@@ -689,8 +676,6 @@ import Staff from '../assets/home/staff.svg';
         });
       }
 
-      title.addEventListener('click', replay);
-      title.addEventListener('keydown', onKeydown);
       document.addEventListener('visibilitychange', onVisibilityChange);
 
       heroWindow.__heroCleanup = () => {
@@ -698,8 +683,6 @@ import Staff from '../assets/home/staff.svg';
         generation++;
         clearTimers();
         cancelAnimations();
-        title.removeEventListener('click', replay);
-        title.removeEventListener('keydown', onKeydown);
         document.removeEventListener('visibilitychange', onVisibilityChange);
       };
 

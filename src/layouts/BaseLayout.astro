@@ -32,25 +32,67 @@ const usesMincho = isHome || path === '/origins';
     <Font cssVariable="--font-source-sans-3" preload />
     <Font cssVariable="--font-source-serif-4" preload />
     {usesMincho && <Font cssVariable="--font-shippori-mincho" preload />}
-    <link rel="preload" as="image" href="/burn-mask-old-left.webp" />
-    <link rel="preload" as="image" href="/burn-mask-new-left.webp" />
-    <link rel="preload" as="image" href="/burn-mask-old-right.webp" />
-    <link rel="preload" as="image" href="/burn-mask-new-right.webp" />
+    <link
+      rel="preload"
+      as="image"
+      href="/burn-mask-old-left.webp"
+      data-astro-transition-persist="burn-mask-old-left"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/burn-mask-new-left.webp"
+      data-astro-transition-persist="burn-mask-new-left"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/burn-mask-old-right.webp"
+      data-astro-transition-persist="burn-mask-old-right"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/burn-mask-new-right.webp"
+      data-astro-transition-persist="burn-mask-new-right"
+    />
     <script is:inline>
       (() => {
+        const burnMasks = [
+          '/burn-mask-old-left.webp',
+          '/burn-mask-new-left.webp',
+          '/burn-mask-old-right.webp',
+          '/burn-mask-new-right.webp',
+        ];
+        const decodedImages = new Map();
+
+        const warmImage = (href) => {
+          if (decodedImages.has(href)) return;
+          const image = new Image();
+          image.decoding = 'async';
+          image.src = href;
+          decodedImages.set(href, image);
+          if (typeof image.decode === 'function') image.decode().catch(() => {});
+        };
+
         const preloadBurnBackdrops = (theme) => {
           const suffix = theme === 'dark' ? '-dark' : '';
           for (const side of ['left', 'right']) {
             const href = `/burn-backdrop-${side}${suffix}.webp`;
-            if (
-              document.querySelector(`link[rel="preload"][as="image"][href="${href}"]`)
-            )
-              continue;
-            const link = document.createElement('link');
-            link.rel = 'preload';
-            link.as = 'image';
-            link.href = href;
-            document.head.appendChild(link);
+            const persistId = `burn-backdrop-${side}`;
+            const existing = document.head.querySelector(
+              `link[data-astro-transition-persist="${persistId}"]`,
+            );
+            if (existing?.getAttribute('href') !== href) {
+              existing?.remove();
+              const link = document.createElement('link');
+              link.rel = 'preload';
+              link.as = 'image';
+              link.href = href;
+              link.setAttribute('data-astro-transition-persist', persistId);
+              document.head.appendChild(link);
+            }
+            warmImage(href);
           }
         };
         window.__preloadBurnBackdrops = preloadBurnBackdrops;
@@ -74,21 +116,235 @@ const usesMincho = isHome || path === '/origins';
         if (!window.__themeSync) {
           window.__themeSync = true;
           document.addEventListener('astro:after-swap', applyTheme);
+          document.addEventListener('astro:before-swap', (event) => {
+            try {
+              const nextHead = event.newDocument.head;
+              for (const link of document.head.querySelectorAll(
+                'link[data-astro-transition-persist^="burn-backdrop-"]',
+              )) {
+                const persistId = link.getAttribute('data-astro-transition-persist');
+                if (
+                  persistId &&
+                  !nextHead.querySelector(`link[data-astro-transition-persist="${persistId}"]`)
+                ) {
+                  nextHead.appendChild(link.cloneNode(true));
+                }
+              }
+            } catch {}
+          });
         }
+
+        window.setTimeout(() => {
+          for (const href of burnMasks) warmImage(href);
+        }, 0);
       })();
     </script>
     <script is:inline>
       (() => {
         const currentRoot = () => document.documentElement;
+        const normalizePath = (pathname) => pathname.replace(/\/+$/, '') || '/';
+        const sectionFor = (pathname) => {
+          const path = normalizePath(pathname);
+          if (path === '/') return 'home';
+          if (path === '/origins') return 'origins';
+          if (path === '/artifacts' || path.startsWith('/artifacts/')) return 'artifacts';
+          if (path === '/journal' || path.startsWith('/journal/')) return 'journal';
+          return null;
+        };
+        const transitionFor = (fromPath, toPath) => {
+          const fromSection = sectionFor(fromPath);
+          const toSection = sectionFor(toPath);
+          if (!fromSection || !toSection || fromSection === toSection) return 'collection';
+          return 'burn';
+        };
+
+        // The burn assets are drawn at a fixed size in vmax and translated
+        // along the corner-to-corner axis. Their front is a circular arc
+        // perpendicular to that diagonal, so the sweep follows a curved,
+        // round border rather than a straight line. The radial offset curves
+        // below follow the organic flame edge and let each viewport start and
+        // finish the sweep on the first/last visible frame.
+        const BURN_SIZE = 270;
+        const BURN_RADIUS = 125;
+        const BURN_RIGHT_CENTER = 120;
+        const BURN_RIGHT_APEX = -20;
+        const BURN_OLD_FADE = 7;
+        const BURN_NEW_FADE = 43;
+        const BURN_OLD_TABLE = [
+          4.0799, 3.6443, 2.6333, 1.3602, 1.9704, 2.2394, 2.0463, 2.6545, 3.4833, 4.1028, 4.2427, 4.4769, 4.8528, 5.882, 5.8393, 5.2698,
+          4.8487, 5.0212, 5.3916, 5.5226, 5.6085, 5.7594, 6.0095, 6.5817, 6.7706, 6.8982, 7.9763, 8.3909, 8.4093, 8.3105, 8.3608, 8.4169,
+          8.3472, 7.6888, 7.0372, 6.4735, 5.309, 4.0213, 2.419, 1.9913, 1.4635, 0.6949, 0.3593, -0.0358, 0.0462, 0.2263, 0.133, -0.1896,
+          -0.0914, 0.4884, 0.8539, 0.7408, 1.0802, 1.3318, 1.2365, 0.9742, 0.5824, 0.1902, 0.4303, 0.584, 0.5389, 0.5759, 0.935, 1.672,
+          1.947, 2.1838, 2.3589, 2.0227, 1.9835, 1.88, 2.3583, 2.5717, 2.652, 2.5977, 2.5951, 2.6925, 2.91, 3.0287, 3.3561, 3.6437,
+          4.5128, 5.0496, 5.6493, 6.6232, 7.7006, 8.6155, 9.0806, 9.6191, 9.9257, 10.0339, 8.5349, 7.5729, 7.1305, 6.2493, 5.1626, 4.2663,
+          4.0988, 3.4044, 2.6799, 1.7736, 1.496, 1.5912, 2.6107, 3.0697, 3.612, 4.5727, 4.8816, 5.1712, 5.1081, 5.7429, 6.2784, 6.8247,
+          6.7107, 6.3306, 5.9289, 6.4396, 6.8442, 7.2235, 8.0139, 8.4602, 8.81, 8.7632, 8.1321, 7.8882, 7.9728, 8.386, 8.0704, 7.2016,
+          7.0422, 6.6095, 6.1044, 6.1078, 6.2636, 6.3291, 6.0157, 5.6817, 5.7068, 6.3495, 6.434, 6.72, 7.5156, 7.5733, 7.7864, 8.073,
+          7.9752, 7.8381, 7.3455, 6.729, 6.0319, 5.3222, 4.6175, 4.1363, 3.7793, 3.3719, 2.4841, 1.5229, 0.8274, 0.0441, -0.2315, -0.2446,
+          -0.5369, -0.4358, -0.0844, -0.1153, -0.2193, -0.2281, 0.1895, 0.0426, -0.1977, 0.077, 0.225, 0.5119, 0.9831, 1.8675, 3.005, 4.4324,
+          5.3457, 6.2292, 6.8348, 7.7175, 8.4284, 8.8359, 8.9172, 8.5779, 7.9448, 7.3792, 6.5055, 5.6044, 5.0654, 4.245, 3.9748, 4.1416,
+          4.285, 4.4839, 4.2188, 4.6096, 5.0243, 5.5996, 5.5859, 5.739, 5.966,
+        ];
+        const BURN_NEW_TABLE = [
+          -4.7061, -5.0957, -6.0022, -7.1498, -6.6149, -6.3165, -6.5097, -5.9768, -5.2066, -4.6372, -4.4973, -4.3091, -3.9792, -3.0085, -3.0387, -3.5622,
+          -3.9373, -3.7648, -3.4237, -3.3094, -3.1858, -3.0517, -2.8225, -2.2503, -2.0613, -1.9547, -0.9393, -0.5331, -0.4854, -0.5382, -0.4712, -0.4067,
+          -0.4388, -1.0052, -1.5648, -2.0365, -3.063, -4.2879, -5.585, -5.95, -6.3565, -7.0791, -7.3143, -7.6467, -7.5438, -7.3637, -7.3985, -7.6625,
+          -7.581, -7.0556, -6.6901, -6.7572, -6.4596, -6.2122, -6.3075, -6.5572, -6.9156, -7.2618, -7.0677, -6.9516, -7.0051, -6.9848, -6.701, -6.0519,
+          -5.827, -5.6572, -5.5405, -5.8433, -5.941, -6.0571, -5.6833, -5.5703, -5.49, -5.5903, -5.6389, -5.5875, -5.4411, -5.4228, -5.1539, -4.9709,
+          -4.2063, -3.7364, -3.3248, -2.4722, -1.4993, -0.6765, -0.3118, 0.0762, 0.3577, 0.3739, -0.9871, -1.9031, -2.3455, -3.2225, -4.2047, -5.0425,
+          -5.2392, -5.9252, -6.5912, -7.485, -7.75, -7.6674, -6.8444, -6.4063, -5.8766, -5.0873, -4.8076, -4.5808, -4.6523, -4.1011, -3.6911, -3.2033,
+          -3.3173, -3.6514, -4.0531, -3.6386, -3.2758, -2.9133, -2.2399, -1.8146, -1.5149, -1.5534, -2.1719, -2.3698, -2.2852, -1.918, -2.2294, -2.9644,
+          -3.1238, -3.4687, -3.9236, -3.9202, -3.7644, -3.6989, -3.9203, -4.2083, -4.1456, -3.5405, -3.4393, -3.1533, -2.3744, -2.3083, -2.0116, -1.725,
+          -1.7768, -1.8219, -2.2685, -2.7553, -3.3479, -3.9698, -4.5533, -4.9257, -5.2284, -5.5521, -6.3813, -7.1711, -7.7621, -8.3948, -8.6495, -8.6166,
+          -8.8629, -8.7451, -8.4062, -8.3953, -8.4743, -8.4746, -8.0905, -8.1914, -8.4317, -8.203, -8.055, -7.8141, -7.3889, -6.5087, -5.5217, -4.2616,
+          -3.4069, -2.6488, -2.1017, -1.2985, -0.6796, -0.2763, -0.2368, -0.5301, -1.1632, -1.6828, -2.4436, -3.2861, -3.8126, -4.5076, -4.7652, -4.6067,
+          -4.501, -4.3021, -4.5212, -4.1764, -3.7701, -3.2575, -3.2461, -3.093, -2.866,
+        ];
+        const burnCurve = (table, value) => {
+          const clamped = Math.max(-100, Math.min(100, value));
+          const position = ((clamped + 100) / 200) * (table.length - 1);
+          const index = Math.floor(position);
+          const fraction = position - index;
+          const next = table[Math.min(index + 1, table.length - 1)];
+          return table[index] + (next - table[index]) * fraction;
+        };
+        const burnSag = (value) => {
+          const clamped = Math.max(-100, Math.min(100, value));
+          const t2 = (clamped * clamped) / 2;
+          return Math.SQRT2 * (BURN_RADIUS - Math.sqrt(BURN_RADIUS * BURN_RADIUS - t2));
+        };
+        const burnBounds = (origin, W, H) => {
+          let minStart = Infinity;
+          let maxEnd = -Infinity;
+          const steps = 64;
+          for (let ix = 0; ix <= steps; ix++) {
+            const x = (W * ix) / steps;
+            for (let iy = 0; iy <= steps; iy++) {
+              const y = (H * iy) / steps;
+              const rel =
+                origin === 'right'
+                  ? x + y - BURN_RIGHT_CENTER - BURN_RIGHT_APEX
+                  : y - x;
+              const edge = origin === 'right' ? y - x : x + y;
+              const value = edge + burnSag(rel);
+              const startGap =
+                value - (burnCurve(BURN_OLD_TABLE, rel) + BURN_OLD_FADE);
+              const endGap =
+                value - (burnCurve(BURN_NEW_TABLE, rel) - BURN_NEW_FADE);
+              if (startGap < minStart) minStart = startGap;
+              if (endGap > maxEnd) maxEnd = endGap;
+            }
+          }
+          return { minStart, maxEnd };
+        };
+        const updateBurnPosition = (origin) => {
+          const width = window.innerWidth;
+          const height = window.innerHeight;
+          if (!width || !height) return;
+          const vmax = Math.max(width, height);
+          const W = (width / vmax) * 100;
+          const H = (height / vmax) * 100;
+          const { minStart, maxEnd } = burnBounds(origin, W, H);
+          // Small margins keep the first/last frames clean without a visible stall.
+          const offsetStart = -minStart + 0.1;
+          const offsetEnd = -maxEnd - 0.25;
+          let startX;
+          let startY;
+          let endX;
+          let endY;
+
+          if (origin === 'right') {
+            // offset is sx - sy while sx + sy stays fixed, so the lateral
+            // coordinate (and therefore the arc) does not drift during sweep.
+            const center = BURN_RIGHT_CENTER - BURN_SIZE;
+            startX = (center + offsetStart) / 2;
+            startY = (center - offsetStart) / 2;
+            endX = (center + offsetEnd) / 2;
+            endY = (center - offsetEnd) / 2;
+          } else {
+            // offset is -2 * position - size along the left diagonal.
+            const tStart = -(offsetStart + BURN_SIZE) / 2;
+            const tEnd = -(offsetEnd + BURN_SIZE) / 2;
+            startX = startY = tStart;
+            endX = endY = tEnd;
+          }
+
+          const style = currentRoot().style;
+          const fmt = (value) => `${value.toFixed(3)}vmax`;
+          style.setProperty('--burn-start-x', fmt(startX));
+          style.setProperty('--burn-start-y', fmt(startY));
+          style.setProperty('--burn-end-x', fmt(endX));
+          style.setProperty('--burn-end-y', fmt(endY));
+        };
+
+        const burnDurationMs = () => {
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+          const raw = getComputedStyle(currentRoot()).getPropertyValue('--burn-duration').trim();
+          if (!raw) return 2400;
+          if (raw.endsWith('ms')) return Number.parseFloat(raw) || 2400;
+          if (raw.endsWith('s')) return (Number.parseFloat(raw) || 2.4) * 1000;
+          return Number.parseFloat(raw) || 2400;
+        };
+
         const setOrigin = (origin) => {
           window.__burnOrigin = origin;
           currentRoot().dataset.burnOrigin = origin;
+          updateBurnPosition(origin);
+        };
+        const setTransition = (transition) => {
+          window.__pageTransition = transition;
+          currentRoot().dataset.pageTransition = transition;
+        };
+
+        if (!('__burnLock' in window)) window.__burnLock = null;
+        const burnLocked = () => {
+          const lock = window.__burnLock;
+          if (!lock) return false;
+          if (performance.now() > lock.deadline) {
+            window.__burnLock = null;
+            return false;
+          }
+          const running = document
+            .getAnimations()
+            .filter(
+              (animation) =>
+                animation.effect &&
+                animation.effect.pseudoElement &&
+                animation.effect.pseudoElement.includes('view-transition'),
+            );
+          if (running.length) {
+            const burning = running.some(
+              (animation) =>
+                typeof animation.animationName === 'string' &&
+                animation.animationName.startsWith('burn-') &&
+                animation.playState !== 'finished',
+            );
+            if (burning) {
+              lock.started = true;
+              return true;
+            }
+          }
+          if (lock.started) {
+            window.__burnLock = null;
+            return false;
+          }
+          return true;
+        };
+        const watchBurnLock = (lock) => {
+          if (window.__burnLock !== lock) return;
+          if (!burnLocked()) return;
+          requestAnimationFrame(() => watchBurnLock(lock));
         };
 
         setOrigin(window.__burnOrigin || 'left');
+        setTransition(window.__pageTransition || 'burn');
 
         if (!window.__burnOriginBound) {
           window.__burnOriginBound = true;
+
+          window.addEventListener('resize', () => {
+            updateBurnPosition(window.__burnOrigin || 'left');
+          });
 
           document.addEventListener(
             'click',
@@ -114,7 +370,12 @@ const usesMincho = isHome || path === '/origins';
               }
               if (url.origin !== location.origin) return;
 
-              const normalizePath = (pathname) => pathname.replace(/\/+$/, '') || '/';
+              if (burnLocked()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+              }
+
               const current = new URL(location.href);
               if (
                 normalizePath(url.pathname) === normalizePath(current.pathname) &&
@@ -124,6 +385,8 @@ const usesMincho = isHome || path === '/origins';
                 if (url.hash !== current.hash && url.hash) location.hash = url.hash;
                 return;
               }
+
+              if (transitionFor(current.pathname, url.pathname) !== 'burn') return;
 
               let origin;
               if (target.closest('nav')) {
@@ -139,16 +402,49 @@ const usesMincho = isHome || path === '/origins';
             true,
           );
 
+          document.addEventListener('astro:before-preparation', (event) => {
+            const fromPath = event.from?.pathname || location.pathname;
+            const toPath = event.to?.pathname || location.pathname;
+            setTransition(transitionFor(fromPath, toPath));
+          });
+
           document.addEventListener('astro:before-swap', (event) => {
             const origin = window.__burnOrigin || 'left';
-            currentRoot().dataset.burnOrigin = origin;
+            const transition = window.__pageTransition || 'burn';
+            const root = currentRoot();
+            root.dataset.burnOrigin = origin;
+            root.dataset.pageTransition = transition;
+            updateBurnPosition(origin);
+            window.__burnLock = (() => {
+              if (transition !== 'burn') return null;
+              const duration = burnDurationMs();
+              if (duration <= 0) return null;
+              return { started: false, deadline: performance.now() + duration + 500 };
+            })();
+            if (window.__burnLock) {
+              const lock = window.__burnLock;
+              requestAnimationFrame(() => watchBurnLock(lock));
+            }
             try {
-              event.newDocument.documentElement.dataset.burnOrigin = origin;
+              const nextRoot = event.newDocument.documentElement;
+              nextRoot.dataset.burnOrigin = origin;
+              nextRoot.dataset.pageTransition = transition;
+              for (const prop of [
+                '--burn-start-x',
+                '--burn-start-y',
+                '--burn-end-x',
+                '--burn-end-y',
+              ]) {
+                nextRoot.style.setProperty(prop, root.style.getPropertyValue(prop));
+              }
             } catch {}
           });
 
           document.addEventListener('astro:after-swap', () => {
-            currentRoot().dataset.burnOrigin = window.__burnOrigin || 'left';
+            const root = currentRoot();
+            root.dataset.burnOrigin = window.__burnOrigin || 'left';
+            root.dataset.pageTransition = window.__pageTransition || 'burn';
+            updateBurnPosition(window.__burnOrigin || 'left');
           });
         }
       })();
@@ -173,6 +469,14 @@ const usesMincho = isHome || path === '/origins';
 
   :root {
     color-scheme: light dark;
+    /* Tuning knobs for the burn page transition. */
+    --burn-duration: 300ms;
+    --burn-easing: cubic-bezier(0.7, 0, 1, 1);
+    --burn-size: 270vmax;
+    --burn-start-x: -143.55vmax;
+    --burn-start-y: -143.55vmax;
+    --burn-end-x: -23.025vmax;
+    --burn-end-y: -23.025vmax;
   }
 
   :root[data-theme='light'] {
@@ -262,24 +566,31 @@ const usesMincho = isHome || path === '/origins';
     flex-direction: column;
   }
 
-  ::view-transition {
+  :root::view-transition,
+  :root::view-transition-group(*),
+  :root::view-transition-image-pair(*),
+  :root::view-transition-old(*),
+  :root::view-transition-new(*) {
+    pointer-events: none !important;
+  }
+
+  :root[data-page-transition='burn']::view-transition {
     background-image: url('/burn-backdrop-left.webp');
     background-repeat: no-repeat;
-    background-position: left top;
-    background-size: 0vmax 0vmax;
-    animation: burn-backdrop 0.8s cubic-bezier(0.3, 0, 0.3, 1) both;
+    background-size: var(--burn-size) var(--burn-size);
+    background-position: var(--burn-start-x) var(--burn-start-y);
+    animation: burn-backdrop var(--burn-duration) var(--burn-easing) both;
   }
 
-  :root[data-burn-origin='right']::view-transition {
+  :root[data-page-transition='burn'][data-burn-origin='right']::view-transition {
     background-image: url('/burn-backdrop-right.webp');
-    background-position: right top;
   }
 
-  :root[data-theme='dark']::view-transition {
+  :root[data-page-transition='burn'][data-theme='dark']::view-transition {
     background-image: url('/burn-backdrop-left-dark.webp');
   }
 
-  :root[data-theme='dark'][data-burn-origin='right']::view-transition {
+  :root[data-page-transition='burn'][data-theme='dark'][data-burn-origin='right']::view-transition {
     background-image: url('/burn-backdrop-right-dark.webp');
   }
 
@@ -288,67 +599,97 @@ const usesMincho = isHome || path === '/origins';
     animation: none;
   }
 
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  :root[data-page-transition='burn']::view-transition-old(root),
+  :root[data-page-transition='burn']::view-transition-new(root) {
     mask-repeat: no-repeat;
     mask-mode: alpha;
     mix-blend-mode: normal;
-    animation-duration: 0.8s;
-    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+    animation-duration: var(--burn-duration);
+    animation-timing-function: var(--burn-easing);
     animation-fill-mode: both;
   }
 
-  ::view-transition-old(root) {
+  :root[data-page-transition='burn']::view-transition-old(root) {
     z-index: 2;
-    mask-image: linear-gradient(#fff, #fff), url('/burn-mask-old-left.webp');
-    mask-size: 100% 100%, 0vmax 0vmax;
-    mask-position: 0 0, 0 0;
-    mask-composite: exclude;
+    mask-image: url('/burn-mask-old-left.webp');
+    mask-size: var(--burn-size) var(--burn-size);
+    mask-position: var(--burn-start-x) var(--burn-start-y);
     animation-name: burn-old;
   }
 
-  :root[data-burn-origin='right']::view-transition-old(root) {
-    mask-image: linear-gradient(#fff, #fff), url('/burn-mask-old-right.webp');
-    mask-position: 0 0, 100% 0;
+  :root[data-page-transition='burn'][data-burn-origin='right']::view-transition-old(root) {
+    mask-image: url('/burn-mask-old-right.webp');
   }
 
-  ::view-transition-new(root) {
+  :root[data-page-transition='burn']::view-transition-new(root) {
     z-index: 1;
     mask-image: url('/burn-mask-new-left.webp');
-    mask-size: 0vmax 0vmax;
-    mask-position: 0 0;
+    mask-size: var(--burn-size) var(--burn-size);
+    mask-position: var(--burn-start-x) var(--burn-start-y);
     animation-name: burn-new;
   }
 
-  :root[data-burn-origin='right']::view-transition-new(root) {
+  :root[data-page-transition='burn'][data-burn-origin='right']::view-transition-new(root) {
     mask-image: url('/burn-mask-new-right.webp');
-    mask-position: 100% 0;
+  }
+
+  :root[data-page-transition='collection']::view-transition {
+    background: none;
+    animation: none;
+  }
+
+  :root[data-page-transition='collection']::view-transition-old(root) {
+    mix-blend-mode: normal;
+    animation: collection-fade-out 0.2s ease both;
+  }
+
+  :root[data-page-transition='collection']::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: collection-fade-in 0.2s ease both;
+  }
+
+  @keyframes collection-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes collection-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes burn-old {
     from {
-      mask-size: 100% 100%, 0vmax 0vmax;
+      mask-position: var(--burn-start-x) var(--burn-start-y);
     }
     to {
-      mask-size: 100% 100%, 230vmax 230vmax;
+      mask-position: var(--burn-end-x) var(--burn-end-y);
     }
   }
 
   @keyframes burn-new {
     from {
-      mask-size: 0vmax 0vmax;
+      mask-position: var(--burn-start-x) var(--burn-start-y);
     }
     to {
-      mask-size: 230vmax 230vmax;
+      mask-position: var(--burn-end-x) var(--burn-end-y);
     }
   }
 
   @keyframes burn-backdrop {
     from {
-      background-size: 0vmax 0vmax;
+      background-position: var(--burn-start-x) var(--burn-start-y);
     }
     to {
-      background-size: 230vmax 230vmax;
+      background-position: var(--burn-end-x) var(--burn-end-y);
     }
   }
 

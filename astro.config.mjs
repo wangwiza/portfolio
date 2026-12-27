@@ -1,9 +1,28 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+
+const externalLinksPlugin = {
+  name: 'external-links',
+  element: {
+    filter: ['a'],
+    visit(node, ctx) {
+      const href = node.properties?.href;
+      if (typeof href !== 'string' || !/^https?:\/\//i.test(href)) return;
+      ctx.setProperty(node, 'target', '_blank');
+      ctx.setProperty(node, 'rel', 'noopener noreferrer');
+    },
+  },
+};
 
 // https://astro.build/config
 export default defineConfig({
   site: 'https://wangwiza.com',
+  markdown: {
+    processor: satteri({
+      hastPlugins: [externalLinksPlugin],
+    }),
+  },
   fonts: [
     {
       provider: fontProviders.fontsource(),
