@@ -38,16 +38,21 @@ import heroImage from '../assets/home/hero.jpg';
           <span class="space space-before-given" aria-hidden="true"><span>&nbsp;</span></span>
           <span class="token token-given" aria-hidden="true">
             <span class="given-stack">
-              <span class="swap cn"><span class="swap-inner">子昂</span></span>
-              <span class="swap pinyin">
-                <span class="swap-inner">
+              <span class="given-col">
+                <span class="pinyin">
                   <span class="letter"><span>Z</span></span>
                   <span class="letter drop"><span>I</span></span>
-                  <span class="letter drop"><span>&nbsp;</span></span>
+                </span>
+                <span class="cn">子</span>
+              </span>
+              <span class="letter drop given-space"><span>&nbsp;</span></span>
+              <span class="given-col">
+                <span class="pinyin">
                   <span class="letter"><span>A</span></span>
                   <span class="letter drop"><span>N</span></span>
                   <span class="letter drop"><span>G</span></span>
                 </span>
+                <span class="cn">昂</span>
               </span>
             </span>
           </span>
@@ -60,7 +65,7 @@ import heroImage from '../assets/home/hero.jpg';
           </span>
         </h1>
       </div>
-      <p>Honing the craft of computational wizardry.</p>
+      <p>honing the craft of computational wizardry.</p>
     </div>
   </section>
 </BaseLayout>
@@ -90,8 +95,9 @@ import heroImage from '../assets/home/hero.jpg';
 
   .hero-image {
     display: block;
-    width: min(70vw, 26rem);
+    width: min(60vw, 22rem);
     height: auto;
+    margin-bottom: 1rem;
   }
 
   .title-wrap {
@@ -151,10 +157,23 @@ import heroImage from '../assets/home/hero.jpg';
   .given-stack {
     position: relative;
     display: inline-grid;
+    grid-template-columns: auto auto auto;
     align-items: baseline;
     min-width: 0;
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
     white-space: nowrap;
+  }
+
+  .given-col {
+    display: inline-grid;
+    align-items: baseline;
+    justify-items: center;
+    min-width: 0;
+  }
+
+  .given-col > * {
+    grid-area: 1 / 1;
   }
 
   .hero-title.is-final .token-surname {
@@ -205,13 +224,20 @@ import heroImage from '../assets/home/hero.jpg';
   .hero-title.is-resetting .letter,
   .hero-title.is-resetting .space,
   .hero-title.is-resetting .token-given,
-  .hero-title.is-resetting .swap {
+  .hero-title.is-resetting .pinyin,
+  .hero-title.is-resetting .cn {
     transition: none;
   }
 
   .hero-title.is-collapsing .given-stack,
-  .hero-title.is-collapsing .swap > .swap-inner {
+  .hero-title.is-collapsing .given-col,
+  .hero-title.is-collapsing .pinyin {
     overflow: visible;
+  }
+
+  .hero-title.is-collapsing .given-stack {
+    overflow-x: visible;
+    overflow-y: visible;
   }
 
   .hero-title.is-final .space {
@@ -219,42 +245,55 @@ import heroImage from '../assets/home/hero.jpg';
     transition: none;
   }
 
-  .swap {
-    grid-area: 1 / 1;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-  }
-
   .cn {
+    justify-self: center;
     font-family: var(--font-shippori-mincho), serif;
     font-size: 0.92em;
     line-height: 1;
-  }
-
-  .cn .swap-inner {
-    display: inline-block;
+    opacity: 0;
+    transition: opacity 0.3s ease;
   }
 
   .pinyin {
     display: inline-flex;
     align-items: baseline;
-  }
-
-  .pinyin .swap-inner {
-    display: inline-flex;
-    align-items: baseline;
+    font-size: 0.36em;
     letter-spacing: 0.02em;
+    opacity: 0;
+    transform: translateY(-2.5em);
+    transform-origin: center bottom;
+    transition:
+      font-size 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.3s ease;
   }
 
   .hero-title[data-stage='1'] .cn {
     opacity: 1;
   }
 
+  .hero-title[data-stage='1'] .pinyin {
+    opacity: 1;
+  }
+
+  .hero-title[data-stage='2'] .cn {
+    opacity: 0;
+    transition: opacity 0.35s ease 0.18s;
+  }
+
   .hero-title[data-stage='2'] .pinyin,
   .hero-title[data-stage='3'] .pinyin,
   .hero-title[data-stage='4'] .pinyin,
   .hero-title.is-final .pinyin {
+    font-size: 1em;
     opacity: 1;
+    transform: none;
+  }
+
+  .hero-title[data-stage='3'] .cn,
+  .hero-title[data-stage='4'] .cn,
+  .hero-title.is-final .cn {
+    display: none;
   }
 
   p {
