@@ -3,7 +3,7 @@ import { defineConfig, fontProviders } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://wangwiza.github.io',
+  site: 'https://wangwiza.com',
   fonts: [
     {
       provider: fontProviders.fontsource(),
