@@ -1,5 +1,5 @@
 ---
-title: Sample Project
+title: sample project
 description: A placeholder personal artifact entry showing the available fields — cover image, tags, and links.
 category: personal
 pubDate: 2026-12-26
@@ -15,17 +15,17 @@ url: https://wangwiza.github.io
 This is a placeholder personal artifact page. Replace it with a real artifact by editing this
 file, or delete it and add your own Markdown files to `src/content/artifacts/`.
 
-## Overview
+## overview
 
 Describe the problem the artifact solves and who it is for. A short paragraph or two is plenty.
 
-## Details
+## details
 
 - **Role:** what you worked on
 - **Stack:** the tools and technologies used
 - **Outcome:** what came out of it
 
-## Links
+## links
 
 Use the `repo` and `url` frontmatter fields to add links to the source code and a live demo.
 They show up under the title and tags.

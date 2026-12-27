@@ -6,18 +6,18 @@ import { getArtifacts } from '../../utils/content';
 const artifacts = await getArtifacts();
 const groups = [
   {
-    title: 'Professional work',
+    title: 'professional work',
     items: artifacts.filter((artifact) => artifact.data.category === 'professional'),
   },
   {
-    title: 'Personal work',
+    title: 'personal work',
     items: artifacts.filter((artifact) => artifact.data.category === 'personal'),
   },
 ].filter((group) => group.items.length > 0);
 ---
 
-<BaseLayout title="Artifacts" description="Professional and personal work.">
-  <h1>Artifacts</h1>
+<BaseLayout title="artifacts" description="Professional and personal work.">
+  <h1>artifacts</h1>
   <p>Professional work and personal projects. Each entry lives in <code>src/content/artifacts/</code>.</p>
 
   {

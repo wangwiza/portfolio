@@ -1,5 +1,5 @@
 ---
-title: Hello World
+title: hello world
 description: The first post on the new site — what this journal is for and what to expect.
 pubDate: 2026-12-26
 tags:
@@ -10,12 +10,12 @@ coverAlt: A blue gradient card with the words Hello World
 
 Welcome to my new site! This is a placeholder entry to show how the journal works.
 
-## Why a journal?
+## why a journal?
 
 I'll use this space to write about projects I'm building, things I'm learning, and ideas worth
 sharing.
 
-## What's next
+## what's next
 
 - Add more posts in `src/content/journal/`
 - Add artifacts in `src/content/artifacts/`
