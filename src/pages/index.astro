@@ -1,10 +1,21 @@
 ---
+import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import heroImage from '../assets/home/hero.jpg';
 ---
 
 <BaseLayout>
   <section>
     <div class="hero-text">
+      <Image
+        src={heroImage}
+        alt="William Wang"
+        class="hero-image"
+        widths={[480, 720, 960, 1280]}
+        sizes="(max-width: 640px) 70vw, 26rem"
+        loading="eager"
+        fetchpriority="high"
+      />
       <div class="title-wrap">
         <span class="title-measure" aria-hidden="true">WILLIAM WANG</span>
         <h1
@@ -75,6 +86,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     justify-items: center;
     gap: 1rem;
     max-width: 100%;
+  }
+
+  .hero-image {
+    display: block;
+    width: min(70vw, 26rem);
+    height: auto;
   }
 
   .title-wrap {
