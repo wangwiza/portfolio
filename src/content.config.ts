@@ -23,13 +23,14 @@ const artifacts = defineCollection({
       title: z.string(),
       description: z.string(),
       category: z.enum(['professional', 'personal']),
-      pubDate: z.coerce.date(),
+      pubDate: z.coerce.date().optional(),
       tags: z.array(z.string()).default([]),
       draft: z.boolean().default(false),
       cover: image().optional(),
       coverAlt: z.string().optional(),
       repo: z.url().optional(),
       url: z.url().optional(),
+      urlLabel: z.string().optional(),
     }),
 });
 

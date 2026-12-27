@@ -1,0 +1,45 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = 'Image not found' } = Astro.props;
+---
+
+<div class="image-fallback" role="img" aria-label={label}>
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <rect x="4" y="6" width="24" height="20" rx="2"></rect>
+    <circle cx="11" cy="12.5" r="2"></circle>
+    <path d="M6.5 23l7.5-7.5 4.5 4.5 3-3 4 4"></path>
+    <path d="M6 5l20 22"></path>
+  </svg>
+  <span>image not found</span>
+</div>
+
+<style>
+  .image-fallback {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px dashed color-mix(in srgb, CanvasText 30%, transparent);
+    background: color-mix(in srgb, CanvasText 4%, Canvas);
+    color: color-mix(in srgb, CanvasText 55%, transparent);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+  }
+
+  svg {
+    width: 2.25rem;
+    height: 2.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

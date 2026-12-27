@@ -44,7 +44,7 @@ const isHome = Astro.url.pathname === '/';
   </head>
   <body>
     <Header />
-    <main class={isHome ? 'home-main' : undefined}>
+    <main class={isHome ? 'home-main' : 'page-main'}>
       <slot />
     </main>
     <Footer />
@@ -85,7 +85,42 @@ const isHome = Astro.url.pathname === '/';
   h3,
   h4,
   h5,
-  h6,
+  h6 {
+    margin: 1.5em 0 0.5em;
+    font-family: var(--font-source-serif-4), serif;
+    font-size: inherit;
+    font-weight: 700;
+    line-height: inherit;
+  }
+
+  h1 {
+    color: CanvasText;
+  }
+
+  h2,
+  h3 {
+    color: color-mix(in srgb, CanvasText 72%, transparent);
+  }
+
+  h4,
+  h5,
+  h6 {
+    color: color-mix(in srgb, CanvasText 58%, transparent);
+  }
+
+  h1 a,
+  h2 a,
+  h3 a,
+  h4 a,
+  h5 a,
+  h6 a {
+    color: inherit;
+  }
+
+  :where(h1, h2, h3, h4, h5, h6):first-child {
+    margin-top: 0;
+  }
+
   header,
   footer {
     font-family: var(--font-source-serif-4), serif;
@@ -100,6 +135,13 @@ const isHome = Astro.url.pathname === '/';
   main {
     flex: 1;
     padding-block: 1.5rem;
+  }
+
+  .page-main {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
   }
 
   .home-main {
