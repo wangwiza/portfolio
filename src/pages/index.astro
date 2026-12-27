@@ -2,6 +2,8 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import heroImage from '../assets/home/hero.jpg';
+import Crown from '../assets/home/crown.svg';
+import Staff from '../assets/home/staff.svg';
 ---
 
 <BaseLayout>
@@ -34,6 +36,7 @@ import heroImage from '../assets/home/hero.jpg';
             <span class="letter drop"><span>I</span></span>
             <span class="letter drop"><span>A</span></span>
             <span class="letter drop"><span>M</span></span>
+            <Staff class="staff" aria-hidden="true" />
           </span>
           <span class="space space-before-given" aria-hidden="true"><span>&nbsp;</span></span>
           <span class="token token-given" aria-hidden="true">
@@ -55,9 +58,11 @@ import heroImage from '../assets/home/hero.jpg';
                 <span class="cn">昂</span>
               </span>
             </span>
+            <span class="token-rd" aria-hidden="true"><span>R</span><span>D</span></span>
           </span>
           <span class="space space-after-given" aria-hidden="true"><span>&nbsp;</span></span>
           <span class="token token-surname" aria-hidden="true">
+            <Crown class="crown" aria-hidden="true" />
             <span class="letter"><span>W</span></span>
             <span class="letter"><span>A</span></span>
             <span class="letter"><span>N</span></span>
@@ -79,9 +84,9 @@ import heroImage from '../assets/home/hero.jpg';
 
   section {
     display: flex;
+    flex: 1;
     align-items: center;
     justify-content: center;
-    min-height: 60vh;
     text-align: center;
   }
 
@@ -89,7 +94,7 @@ import heroImage from '../assets/home/hero.jpg';
     display: grid;
     grid-template-columns: max-content;
     justify-items: center;
-    gap: 1rem;
+    gap: 1.25rem;
     max-width: 100%;
   }
 
@@ -97,12 +102,12 @@ import heroImage from '../assets/home/hero.jpg';
     display: block;
     width: min(60vw, 22rem);
     height: auto;
-    margin-bottom: 1rem;
   }
 
   .title-wrap {
     position: relative;
     display: inline-grid;
+    margin-block: 0.5rem;
   }
 
   .title-measure,
@@ -140,10 +145,103 @@ import heroImage from '../assets/home/hero.jpg';
   }
 
   .token-given {
+    position: relative;
     display: inline-grid;
     grid-template-columns: 0fr;
     align-items: baseline;
     transition: grid-template-columns 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .token-name,
+  .token-surname {
+    position: relative;
+  }
+
+  .token-rd {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    display: inline-flex;
+    align-items: baseline;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    color: CanvasText;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: 0.028em currentColor;
+  }
+
+  .crown,
+  .staff {
+    position: absolute;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.05px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .crown :global(path),
+  .staff :global(path) {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .crown {
+    left: -0.60em;
+    bottom: calc(100% + 0.05em);
+    width: 1.15em;
+    height: auto;
+    transform: rotate(-20deg);
+    transform-origin: 50% 100%;
+  }
+
+  .staff {
+    top: calc(100% - 0.16em);
+    left: 2.05em;
+    width: 2.95em;
+    height: auto;
+  }
+
+  .hero-title.is-final:not(.is-collapsing) {
+    animation: title-shift 2.7s ease 0.65s both;
+  }
+
+  @keyframes title-shift {
+    0%,
+    100% {
+      transform: translateX(-50%);
+    }
+    13%,
+    87% {
+      transform: translateX(calc(-50% - 0.75em));
+    }
+  }
+
+  .hero-title.is-final:not(.is-collapsing) .token-rd,
+  .hero-title.is-final:not(.is-collapsing) .crown,
+  .hero-title.is-final:not(.is-collapsing) .staff {
+    visibility: visible;
+    animation: ornament-fade 2.7s ease 0.65s both;
+  }
+
+  @keyframes ornament-fade {
+    0% {
+      opacity: 0;
+    }
+    13% {
+      opacity: 0.50;
+    }
+    87% {
+      opacity: 0.50;
+    }
+    100% {
+      opacity: 0;
+    }
   }
 
   .hero-title[data-stage='1'] .token-given,
@@ -177,7 +275,13 @@ import heroImage from '../assets/home/hero.jpg';
   }
 
   .hero-title.is-final .token-surname {
+    order: -2;
+  }
+
+  .hero-title.is-final .space-before-given {
     order: -1;
+    grid-template-columns: 1fr;
+    transition: none;
   }
 
   .letter {
@@ -240,7 +344,7 @@ import heroImage from '../assets/home/hero.jpg';
     overflow-y: visible;
   }
 
-  .hero-title.is-final .space {
+  .hero-title.is-final .space-after-given {
     grid-template-columns: 0fr;
     transition: none;
   }
@@ -303,6 +407,20 @@ import heroImage from '../assets/home/hero.jpg';
     font-size: clamp(1rem, 1.6vw, 1.25rem);
     line-height: 1.4;
     text-wrap: balance;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-title.is-final:not(.is-collapsing) {
+      animation: none;
+      transform: translateX(calc(-50% - 0.75em));
+    }
+
+    .hero-title.is-final:not(.is-collapsing) .token-rd,
+    .hero-title.is-final:not(.is-collapsing) .crown,
+    .hero-title.is-final:not(.is-collapsing) .staff {
+      animation: none;
+      opacity: 0.75;
+    }
   }
 
   @media (max-width: 360px) {
@@ -446,7 +564,7 @@ import heroImage from '../assets/home/hero.jpg';
         title.dataset.stage = '3';
       }, 2200);
       window.setTimeout(flipToFinal, 3100);
-      window.setTimeout(collapseAndExpand, 4650);
+      window.setTimeout(collapseAndExpand, 6550);
     }
 
     title.addEventListener('click', play);

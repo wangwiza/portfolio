@@ -44,7 +44,7 @@ const isHome = Astro.url.pathname === '/';
   </head>
   <body>
     <Header />
-    <main>
+    <main class={isHome ? 'home-main' : undefined}>
       <slot />
     </main>
     <Footer />
@@ -100,5 +100,10 @@ const isHome = Astro.url.pathname === '/';
   main {
     flex: 1;
     padding-block: 1.5rem;
+  }
+
+  .home-main {
+    display: flex;
+    flex-direction: column;
   }
 </style>
