@@ -14,19 +14,28 @@ function isActive(href: string): boolean {
 
 <header>
   <a href="/">william wang</a>
-  <nav aria-label="Main">
-    <ul>
-      {
-        links.map(({ href, label }) => (
-          <li>
-            <a href={href} aria-current={isActive(href) ? 'page' : undefined}>
-              {label}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </nav>
+  <div class="header-right">
+    <nav aria-label="Main">
+      <ul>
+        {
+          links.map(({ href, label }) => (
+            <li>
+              <a href={href} aria-current={isActive(href) ? 'page' : undefined}>
+                {label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path
+          d="M8 1.5C8.55 5.45 10.55 7.45 14.5 8C10.55 8.55 8.55 10.55 8 14.5C7.45 10.55 5.45 8.55 1.5 8C5.45 7.45 7.45 5.45 8 1.5Z"
+        ></path>
+      </svg>
+    </button>
+  </div>
 </header>
 
 <style>
@@ -59,6 +68,13 @@ function isActive(href: string): boolean {
     text-decoration-color: currentColor;
   }
 
+  .header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+  }
+
   nav ul {
     display: flex;
     flex-wrap: wrap;
@@ -67,4 +83,59 @@ function isActive(href: string): boolean {
     padding: 0;
     list-style: none;
   }
+
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    text-underline-offset: 0.2em;
+  }
+
+  .theme-toggle svg {
+    display: block;
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+  }
+
+  .theme-toggle:hover,
+  .theme-toggle:focus-visible {
+    text-decoration: underline;
+  }
 </style>
+
+<script>
+  const root = document.documentElement;
+  const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+
+  if (toggle) {
+    const currentTheme = () => (root.dataset.theme === 'dark' ? 'dark' : 'light');
+
+    const syncLabel = () => {
+      const next = currentTheme() === 'dark' ? 'light' : 'dark';
+      toggle.setAttribute('aria-label', `Switch to ${next} mode`);
+    };
+
+    syncLabel();
+
+    toggle.addEventListener('click', () => {
+      const next = currentTheme() === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem('theme', next);
+      } catch {}
+      syncLabel();
+    });
+  }
+</script>
