@@ -117,25 +117,33 @@ function isActive(href: string): boolean {
 
 <script>
   const root = document.documentElement;
-  const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
 
-  if (toggle) {
-    const currentTheme = () => (root.dataset.theme === 'dark' ? 'dark' : 'light');
-
-    const syncLabel = () => {
-      const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  function syncThemeToggle() {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    for (const toggle of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
       toggle.setAttribute('aria-label', `Switch to ${next} mode`);
-    };
+    }
+  }
 
-    syncLabel();
+  const themeWindow = window as typeof window & { __themeToggleBound?: boolean };
 
-    toggle.addEventListener('click', () => {
-      const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  if (!themeWindow.__themeToggleBound) {
+    themeWindow.__themeToggleBound = true;
+
+    document.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest('[data-theme-toggle]')) return;
+
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
       root.dataset.theme = next;
       try {
         localStorage.setItem('theme', next);
       } catch {}
-      syncLabel();
+      syncThemeToggle();
     });
+
+    document.addEventListener('astro:page-load', syncThemeToggle);
   }
+
+  syncThemeToggle();
 </script>

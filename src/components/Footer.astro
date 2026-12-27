@@ -81,109 +81,139 @@ import { SITE } from '../consts';
 </style>
 
 <script>
-  const motto = document.querySelector<HTMLElement>('[data-motto]');
+  type MottoCleanup = () => void;
 
-  if (motto) {
-    const words = Array.from(motto.querySelectorAll<HTMLElement>('.word'));
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const step = reducedMotion ? 0 : 120;
-    const pause = reducedMotion ? 0 : 250;
-    let timers: number[] = [];
-    let target: 0 | 2 = 0;
+  const mottoWindow = window as typeof window & {
+    __mottoCleanup?: MottoCleanup;
+    __mottoInit?: () => void;
+  };
 
-    function clearTimers() {
-      timers.forEach((timer) => clearTimeout(timer));
-      timers = [];
-    }
+  if (!mottoWindow.__mottoInit) {
+    mottoWindow.__mottoInit = () => {
+      const motto = document.querySelector<HTMLElement>('[data-motto]');
+      if (!motto || motto.dataset.mottoReady === 'true') return;
+      motto.dataset.mottoReady = 'true';
 
-    function stateOf(word: HTMLElement): 0 | 1 | 2 {
-      if (word.classList.contains('is-english')) return 2;
-      if (word.classList.contains('is-serif')) return 1;
-      return 0;
-    }
+      const words = Array.from(motto.querySelectorAll<HTMLElement>('.word'));
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const step = reducedMotion ? 0 : 120;
+      const pause = reducedMotion ? 0 : 250;
+      let timers: number[] = [];
+      let target: 0 | 2 = 0;
 
-    function setState(word: HTMLElement, state: 0 | 1 | 2) {
-      word.classList.toggle('is-serif', state === 1);
-      word.classList.toggle('is-english', state === 2);
-      word.textContent = state === 2 ? (word.dataset.english ?? '') : (word.dataset.latin ?? '');
-    }
-
-    function jumpTo(value: 0 | 2) {
-      clearTimers();
-      target = value;
-      for (const word of words) setState(word, value);
-      motto.lang = value === 2 ? 'en' : 'la';
-    }
-
-    function animateTo(value: 0 | 2) {
-      if (reducedMotion) {
-        jumpTo(value);
-        return;
+      function clearTimers() {
+        timers.forEach((timer) => clearTimeout(timer));
+        timers = [];
       }
 
-      clearTimers();
-      target = value;
-      const states = words.map(stateOf);
-      let cursor = 0;
-      let lastEnd = 0;
+      function stateOf(word: HTMLElement): 0 | 1 | 2 {
+        if (word.classList.contains('is-english')) return 2;
+        if (word.classList.contains('is-serif')) return 1;
+        return 0;
+      }
 
-      if (value === 2) {
-        // Reveal Latin words left-to-right, then translate them left-to-right.
-        for (let i = 0; i < words.length; i++) {
-          if (states[i] !== 0) continue;
-          const delay = cursor * step;
-          cursor++;
-          timers.push(window.setTimeout(() => setState(words[i], 1), delay));
-          lastEnd = delay;
+      function setState(word: HTMLElement, state: 0 | 1 | 2) {
+        word.classList.toggle('is-serif', state === 1);
+        word.classList.toggle('is-english', state === 2);
+        word.textContent = state === 2 ? (word.dataset.english ?? '') : (word.dataset.latin ?? '');
+      }
+
+      function jumpTo(value: 0 | 2) {
+        clearTimers();
+        target = value;
+        for (const word of words) setState(word, value);
+        motto.lang = value === 2 ? 'en' : 'la';
+      }
+
+      function animateTo(value: 0 | 2) {
+        if (reducedMotion) {
+          jumpTo(value);
+          return;
         }
 
-        const translateStart = cursor > 0 ? lastEnd + pause : 0;
-        cursor = 0;
-        for (let i = 0; i < words.length; i++) {
-          if (states[i] === 2) continue;
-          const delay = translateStart + cursor * step;
-          cursor++;
-          timers.push(window.setTimeout(() => setState(words[i], 2), delay));
-          lastEnd = delay;
-        }
-      } else {
-        // Untranslate right-to-left, then return words to Teyvat right-to-left.
-        for (let i = words.length - 1; i >= 0; i--) {
-          if (states[i] !== 2) continue;
-          const delay = cursor * step;
-          cursor++;
-          timers.push(window.setTimeout(() => setState(words[i], 1), delay));
-          lastEnd = delay;
+        clearTimers();
+        target = value;
+        const states = words.map(stateOf);
+        let cursor = 0;
+        let lastEnd = 0;
+
+        if (value === 2) {
+          // Reveal Latin words left-to-right, then translate them left-to-right.
+          for (let i = 0; i < words.length; i++) {
+            if (states[i] !== 0) continue;
+            const delay = cursor * step;
+            cursor++;
+            timers.push(window.setTimeout(() => setState(words[i], 1), delay));
+            lastEnd = delay;
+          }
+
+          const translateStart = cursor > 0 ? lastEnd + pause : 0;
+          cursor = 0;
+          for (let i = 0; i < words.length; i++) {
+            if (states[i] === 2) continue;
+            const delay = translateStart + cursor * step;
+            cursor++;
+            timers.push(window.setTimeout(() => setState(words[i], 2), delay));
+            lastEnd = delay;
+          }
+        } else {
+          // Untranslate right-to-left, then return words to Teyvat right-to-left.
+          for (let i = words.length - 1; i >= 0; i--) {
+            if (states[i] !== 2) continue;
+            const delay = cursor * step;
+            cursor++;
+            timers.push(window.setTimeout(() => setState(words[i], 1), delay));
+            lastEnd = delay;
+          }
+
+          const returnStart = cursor > 0 ? lastEnd + pause : 0;
+          cursor = 0;
+          for (let i = words.length - 1; i >= 0; i--) {
+            if (states[i] === 0) continue;
+            const delay = returnStart + cursor * step;
+            cursor++;
+            timers.push(window.setTimeout(() => setState(words[i], 0), delay));
+            lastEnd = delay;
+          }
         }
 
-        const returnStart = cursor > 0 ? lastEnd + pause : 0;
-        cursor = 0;
-        for (let i = words.length - 1; i >= 0; i--) {
-          if (states[i] === 0) continue;
-          const delay = returnStart + cursor * step;
-          cursor++;
-          timers.push(window.setTimeout(() => setState(words[i], 0), delay));
-          lastEnd = delay;
+        timers.push(
+          window.setTimeout(() => {
+            motto.lang = target === 2 ? 'en' : 'la';
+          }, lastEnd + 10),
+        );
+      }
+
+      function toggle() {
+        animateTo(target === 2 ? 0 : 2);
+      }
+
+      function onKeydown(event: KeyboardEvent) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggle();
         }
       }
 
-      timers.push(
-        window.setTimeout(() => {
-          motto.lang = target === 2 ? 'en' : 'la';
-        }, lastEnd + 10),
-      );
-    }
+      motto.addEventListener('click', toggle);
+      motto.addEventListener('keydown', onKeydown);
 
-    function toggle() {
-      animateTo(target === 2 ? 0 : 2);
-    }
+      mottoWindow.__mottoCleanup = () => {
+        clearTimers();
+        motto.removeEventListener('click', toggle);
+        motto.removeEventListener('keydown', onKeydown);
+      };
+    };
 
-    motto.addEventListener('click', toggle);
-    motto.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        toggle();
-      }
+    document.addEventListener('astro:before-swap', () => {
+      mottoWindow.__mottoCleanup?.();
+      mottoWindow.__mottoCleanup = undefined;
+    });
+
+    document.addEventListener('astro:page-load', () => {
+      mottoWindow.__mottoInit?.();
     });
   }
+
+  mottoWindow.__mottoInit();
 </script>

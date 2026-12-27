@@ -432,147 +432,208 @@ import Staff from '../assets/home/staff.svg';
 </style>
 
 <script>
-  const title = document.querySelector<HTMLElement>('[data-title]');
+  type HeroCleanup = () => void;
 
-  if (title) {
-    const tokens = Array.from(title.querySelectorAll<HTMLElement>('.token'));
-    const targetLetters = Array.from(
-      title.querySelectorAll<HTMLElement>('.token-name .letter, .token-surname .letter'),
-    );
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let playing = false;
+  const heroWindow = window as typeof window & {
+    __heroCleanup?: HeroCleanup;
+    __heroInit?: () => void;
+  };
 
-    function setInteractive(interactive: boolean) {
-      if (interactive) {
-        title.setAttribute('role', 'button');
-        title.setAttribute('tabindex', '0');
-      } else {
-        title.removeAttribute('role');
-        title.removeAttribute('tabindex');
-      }
-    }
+  if (!heroWindow.__heroInit) {
+    heroWindow.__heroInit = () => {
+      const title = document.querySelector<HTMLElement>('[data-title]');
+      if (!title || title.dataset.heroReady === 'true') return;
+      title.dataset.heroReady = 'true';
 
-    function finish() {
-      for (const letter of targetLetters) letter.style.transform = '';
-      title.classList.remove('is-resetting', 'is-collapsing');
-      playing = false;
-      setInteractive(true);
-    }
+      const tokens = Array.from(title.querySelectorAll<HTMLElement>('.token'));
+      const targetLetters = Array.from(
+        title.querySelectorAll<HTMLElement>('.token-name .letter, .token-surname .letter'),
+      );
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let playing = false;
+      let timers: number[] = [];
+      let cancelled = false;
 
-    function flipToFinal() {
-      const before = new Map(tokens.map((token) => [token, token.getBoundingClientRect()]));
-      title.dataset.stage = '4';
-      title.classList.add('is-final');
-
-      if (reducedMotion) return;
-
-      for (const token of tokens) {
-        const first = before.get(token)!;
-        const last = token.getBoundingClientRect();
-        const dx = first.left - last.left;
-        const dy = first.top - last.top;
-        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-        token.animate(
-          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
-          { duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      function schedule(callback: () => void, delay: number) {
+        timers.push(
+          window.setTimeout(() => {
+            if (!cancelled) callback();
+          }, delay),
         );
       }
-    }
 
-    function collapseAndExpand() {
-      title.classList.add('is-collapsing');
-      const collapsing = Array.from(title.querySelectorAll<HTMLElement>('.letter:not(.drop)'));
-      const bounds = title.getBoundingClientRect();
-      const centerX = bounds.left + bounds.width / 2;
-      const centerY = bounds.top + bounds.height / 2;
+      function setInteractive(interactive: boolean) {
+        if (interactive) {
+          title.setAttribute('role', 'button');
+          title.setAttribute('tabindex', '0');
+        } else {
+          title.removeAttribute('role');
+          title.removeAttribute('tabindex');
+        }
+      }
 
-      const collapseAnimations = collapsing.map((letter) => {
-        const rect = letter.getBoundingClientRect();
-        const dx = centerX - (rect.left + rect.width / 2);
-        const dy = centerY - (rect.top + rect.height / 2);
-        return letter.animate(
-          [{ transform: 'translate(0, 0)' }, { transform: `translate(${dx}px, ${dy}px)` }],
-          { duration: 450, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' },
-        );
-      });
+      function finish() {
+        for (const letter of targetLetters) letter.style.transform = '';
+        title.classList.remove('is-resetting', 'is-collapsing');
+        playing = false;
+        setInteractive(true);
+      }
 
-      Promise.all(collapseAnimations.map((animation) => animation.finished)).then(() => {
-        title.classList.add('is-resetting');
-        title.classList.remove('is-final');
-        title.dataset.stage = '0';
+      function flipToFinal() {
+        const before = new Map(tokens.map((token) => [token, token.getBoundingClientRect()]));
+        title.dataset.stage = '4';
+        title.classList.add('is-final');
 
-        for (const animation of collapseAnimations) animation.cancel();
+        if (reducedMotion) return;
 
-        const offsets = new Map<HTMLElement, { dx: number; dy: number }>();
-        for (const letter of targetLetters) {
+        for (const token of tokens) {
+          const first = before.get(token)!;
+          const last = token.getBoundingClientRect();
+          const dx = first.left - last.left;
+          const dy = first.top - last.top;
+          if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+          token.animate(
+            [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+            { duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          );
+        }
+      }
+
+      function collapseAndExpand() {
+        title.classList.add('is-collapsing');
+        const collapsing = Array.from(title.querySelectorAll<HTMLElement>('.letter:not(.drop)'));
+        const bounds = title.getBoundingClientRect();
+        const centerX = bounds.left + bounds.width / 2;
+        const centerY = bounds.top + bounds.height / 2;
+
+        const collapseAnimations = collapsing.map((letter) => {
           const rect = letter.getBoundingClientRect();
           const dx = centerX - (rect.left + rect.width / 2);
           const dy = centerY - (rect.top + rect.height / 2);
-          offsets.set(letter, { dx, dy });
-          letter.style.transform = `translate(${dx}px, ${dy}px)`;
-        }
-
-        const expandAnimations = targetLetters.map((letter) => {
-          const { dx, dy } = offsets.get(letter)!;
           return letter.animate(
-            [
-              { transform: `translate(${dx}px, ${dy}px)` },
-              { transform: 'translate(0, 0)' },
-            ],
-            { duration: 650, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' },
+            [{ transform: 'translate(0, 0)' }, { transform: `translate(${dx}px, ${dy}px)` }],
+            { duration: 450, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' },
           );
         });
 
-        Promise.all(expandAnimations.map((animation) => animation.finished)).then(() => {
-          for (const letter of targetLetters) letter.style.transform = '';
-          for (const animation of expandAnimations) animation.cancel();
-          finish();
+        Promise.all(collapseAnimations.map((animation) => animation.finished)).then(() => {
+          title.classList.add('is-resetting');
+          title.classList.remove('is-final');
+          title.dataset.stage = '0';
+
+          for (const animation of collapseAnimations) animation.cancel();
+
+          const offsets = new Map<HTMLElement, { dx: number; dy: number }>();
+          for (const letter of targetLetters) {
+            const rect = letter.getBoundingClientRect();
+            const dx = centerX - (rect.left + rect.width / 2);
+            const dy = centerY - (rect.top + rect.height / 2);
+            offsets.set(letter, { dx, dy });
+            letter.style.transform = `translate(${dx}px, ${dy}px)`;
+          }
+
+          const expandAnimations = targetLetters.map((letter) => {
+            const { dx, dy } = offsets.get(letter)!;
+            return letter.animate(
+              [
+                { transform: `translate(${dx}px, ${dy}px)` },
+                { transform: 'translate(0, 0)' },
+              ],
+              { duration: 650, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' },
+            );
+          });
+
+          Promise.all(expandAnimations.map((animation) => animation.finished)).then(() => {
+            for (const letter of targetLetters) letter.style.transform = '';
+            for (const animation of expandAnimations) animation.cancel();
+            finish();
+          });
         });
-      });
-    }
-
-    function resetToNameInstant() {
-      for (const letter of targetLetters) letter.style.transform = '';
-      title.classList.add('is-resetting');
-      title.classList.remove('is-final');
-      title.dataset.stage = '0';
-      title.getBoundingClientRect();
-      title.classList.remove('is-resetting');
-    }
-
-    function play() {
-      if (playing) return;
-      playing = true;
-      setInteractive(false);
-
-      if (reducedMotion) {
-        flipToFinal();
-        window.setTimeout(() => {
-          resetToNameInstant();
-          finish();
-        }, 1000);
-        return;
       }
 
-      window.setTimeout(() => {
-        title.dataset.stage = '1';
-      }, 300);
-      window.setTimeout(() => {
-        title.dataset.stage = '2';
-      }, 1250);
-      window.setTimeout(() => {
-        title.dataset.stage = '3';
-      }, 2200);
-      window.setTimeout(flipToFinal, 3100);
-      window.setTimeout(collapseAndExpand, 6550);
-    }
-
-    title.addEventListener('click', play);
-    title.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        play();
+      function resetToNameInstant() {
+        for (const letter of targetLetters) letter.style.transform = '';
+        title.classList.add('is-resetting');
+        title.classList.remove('is-final');
+        title.dataset.stage = '0';
+        title.getBoundingClientRect();
+        title.classList.remove('is-resetting');
       }
+
+      function play() {
+        if (playing || !title.isConnected) return;
+        playing = true;
+        setInteractive(false);
+
+        if (reducedMotion) {
+          flipToFinal();
+          schedule(() => {
+            resetToNameInstant();
+            finish();
+          }, 1000);
+          return;
+        }
+
+        schedule(() => {
+          title.dataset.stage = '1';
+        }, 300);
+        schedule(() => {
+          title.dataset.stage = '2';
+        }, 1250);
+        schedule(() => {
+          title.dataset.stage = '3';
+        }, 2200);
+        schedule(flipToFinal, 3100);
+        schedule(collapseAndExpand, 6550);
+      }
+
+      function onKeydown(event: KeyboardEvent) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          play();
+        }
+      }
+
+      title.addEventListener('click', play);
+      title.addEventListener('keydown', onKeydown);
+
+      heroWindow.__heroCleanup = () => {
+        cancelled = true;
+        timers.forEach((timer) => clearTimeout(timer));
+        timers = [];
+        title.removeEventListener('click', play);
+        title.removeEventListener('keydown', onKeydown);
+      };
+
+      function autoplay() {
+        if (reducedMotion) return;
+
+        const fonts = document.fonts;
+        const fontLoad = fonts?.load
+          ? fonts.load('1em "Genshin Impact Drip"').catch(() => {})
+          : Promise.resolve();
+
+        Promise.all([fontLoad, Promise.resolve(fonts?.ready)]).then(() => {
+          if (cancelled || !title.isConnected) return;
+          requestAnimationFrame(() => {
+            if (cancelled || !title.isConnected) return;
+            schedule(play, 200);
+          });
+        });
+      }
+
+      autoplay();
+    };
+
+    document.addEventListener('astro:before-swap', () => {
+      heroWindow.__heroCleanup?.();
+      heroWindow.__heroCleanup = undefined;
+    });
+
+    document.addEventListener('astro:page-load', () => {
+      heroWindow.__heroInit?.();
     });
   }
+
+  heroWindow.__heroInit();
 </script>
