@@ -32,71 +32,8 @@ const usesMincho = isHome || path === '/origins';
     <Font cssVariable="--font-source-sans-3" preload />
     <Font cssVariable="--font-source-serif-4" preload />
     {usesMincho && <Font cssVariable="--font-shippori-mincho" preload />}
-    <link
-      rel="preload"
-      as="image"
-      href="/burn-mask-old-left.webp"
-      data-astro-transition-persist="burn-mask-old-left"
-    />
-    <link
-      rel="preload"
-      as="image"
-      href="/burn-mask-new-left.webp"
-      data-astro-transition-persist="burn-mask-new-left"
-    />
-    <link
-      rel="preload"
-      as="image"
-      href="/burn-mask-old-right.webp"
-      data-astro-transition-persist="burn-mask-old-right"
-    />
-    <link
-      rel="preload"
-      as="image"
-      href="/burn-mask-new-right.webp"
-      data-astro-transition-persist="burn-mask-new-right"
-    />
     <script is:inline>
       (() => {
-        const burnMasks = [
-          '/burn-mask-old-left.webp',
-          '/burn-mask-new-left.webp',
-          '/burn-mask-old-right.webp',
-          '/burn-mask-new-right.webp',
-        ];
-        const decodedImages = new Map();
-
-        const warmImage = (href) => {
-          if (decodedImages.has(href)) return;
-          const image = new Image();
-          image.decoding = 'async';
-          image.src = href;
-          decodedImages.set(href, image);
-          if (typeof image.decode === 'function') image.decode().catch(() => {});
-        };
-
-        const preloadBurnBackdrops = (theme) => {
-          const suffix = theme === 'dark' ? '-dark' : '';
-          for (const side of ['left', 'right']) {
-            const href = `/burn-backdrop-${side}${suffix}.webp`;
-            const persistId = `burn-backdrop-${side}`;
-            const existing = document.head.querySelector(
-              `link[data-astro-transition-persist="${persistId}"]`,
-            );
-            if (existing?.getAttribute('href') !== href) {
-              existing?.remove();
-              const link = document.createElement('link');
-              link.rel = 'preload';
-              link.as = 'image';
-              link.href = href;
-              link.setAttribute('data-astro-transition-persist', persistId);
-              document.head.appendChild(link);
-            }
-            warmImage(href);
-          }
-        };
-        window.__preloadBurnBackdrops = preloadBurnBackdrops;
-
         const applyTheme = () => {
           let stored = null;
           try {
@@ -108,7 +45,6 @@ const usesMincho = isHome || path === '/origins';
               ? 'dark'
               : 'light';
           document.documentElement.dataset.theme = theme;
-          preloadBurnBackdrops(theme);
         };
 
         applyTheme();
@@ -116,27 +52,7 @@ const usesMincho = isHome || path === '/origins';
         if (!window.__themeSync) {
           window.__themeSync = true;
           document.addEventListener('astro:after-swap', applyTheme);
-          document.addEventListener('astro:before-swap', (event) => {
-            try {
-              const nextHead = event.newDocument.head;
-              for (const link of document.head.querySelectorAll(
-                'link[data-astro-transition-persist^="burn-backdrop-"]',
-              )) {
-                const persistId = link.getAttribute('data-astro-transition-persist');
-                if (
-                  persistId &&
-                  !nextHead.querySelector(`link[data-astro-transition-persist="${persistId}"]`)
-                ) {
-                  nextHead.appendChild(link.cloneNode(true));
-                }
-              }
-            } catch {}
-          });
         }
-
-        window.setTimeout(() => {
-          for (const href of burnMasks) warmImage(href);
-        }, 0);
       })();
     </script>
     <script is:inline>
@@ -155,204 +71,681 @@ const usesMincho = isHome || path === '/origins';
           const fromSection = sectionFor(fromPath);
           const toSection = sectionFor(toPath);
           if (!fromSection || !toSection || fromSection === toSection) return 'collection';
-          return 'burn';
+          return 'dust';
+        };
+        const setPageTransition = (kind) => {
+          window.__pageTransition = kind;
+          currentRoot().dataset.pageTransition = kind;
         };
 
-        // The burn assets are drawn at a fixed size in vmax and translated
-        // along the corner-to-corner axis. Their front is a circular arc
-        // perpendicular to that diagonal, so the sweep follows a curved,
-        // round border rather than a straight line. The radial offset curves
-        // below follow the organic flame edge and let each viewport start and
-        // finish the sweep on the first/last visible frame.
-        const BURN_SIZE = 270;
-        const BURN_RADIUS = 125;
-        const BURN_RIGHT_CENTER = 120;
-        const BURN_RIGHT_APEX = -20;
-        const BURN_OLD_FADE = 7;
-        const BURN_NEW_FADE = 43;
-        const BURN_OLD_TABLE = [
-          4.0799, 3.6443, 2.6333, 1.3602, 1.9704, 2.2394, 2.0463, 2.6545, 3.4833, 4.1028, 4.2427, 4.4769, 4.8528, 5.882, 5.8393, 5.2698,
-          4.8487, 5.0212, 5.3916, 5.5226, 5.6085, 5.7594, 6.0095, 6.5817, 6.7706, 6.8982, 7.9763, 8.3909, 8.4093, 8.3105, 8.3608, 8.4169,
-          8.3472, 7.6888, 7.0372, 6.4735, 5.309, 4.0213, 2.419, 1.9913, 1.4635, 0.6949, 0.3593, -0.0358, 0.0462, 0.2263, 0.133, -0.1896,
-          -0.0914, 0.4884, 0.8539, 0.7408, 1.0802, 1.3318, 1.2365, 0.9742, 0.5824, 0.1902, 0.4303, 0.584, 0.5389, 0.5759, 0.935, 1.672,
-          1.947, 2.1838, 2.3589, 2.0227, 1.9835, 1.88, 2.3583, 2.5717, 2.652, 2.5977, 2.5951, 2.6925, 2.91, 3.0287, 3.3561, 3.6437,
-          4.5128, 5.0496, 5.6493, 6.6232, 7.7006, 8.6155, 9.0806, 9.6191, 9.9257, 10.0339, 8.5349, 7.5729, 7.1305, 6.2493, 5.1626, 4.2663,
-          4.0988, 3.4044, 2.6799, 1.7736, 1.496, 1.5912, 2.6107, 3.0697, 3.612, 4.5727, 4.8816, 5.1712, 5.1081, 5.7429, 6.2784, 6.8247,
-          6.7107, 6.3306, 5.9289, 6.4396, 6.8442, 7.2235, 8.0139, 8.4602, 8.81, 8.7632, 8.1321, 7.8882, 7.9728, 8.386, 8.0704, 7.2016,
-          7.0422, 6.6095, 6.1044, 6.1078, 6.2636, 6.3291, 6.0157, 5.6817, 5.7068, 6.3495, 6.434, 6.72, 7.5156, 7.5733, 7.7864, 8.073,
-          7.9752, 7.8381, 7.3455, 6.729, 6.0319, 5.3222, 4.6175, 4.1363, 3.7793, 3.3719, 2.4841, 1.5229, 0.8274, 0.0441, -0.2315, -0.2446,
-          -0.5369, -0.4358, -0.0844, -0.1153, -0.2193, -0.2281, 0.1895, 0.0426, -0.1977, 0.077, 0.225, 0.5119, 0.9831, 1.8675, 3.005, 4.4324,
-          5.3457, 6.2292, 6.8348, 7.7175, 8.4284, 8.8359, 8.9172, 8.5779, 7.9448, 7.3792, 6.5055, 5.6044, 5.0654, 4.245, 3.9748, 4.1416,
-          4.285, 4.4839, 4.2188, 4.6096, 5.0243, 5.5996, 5.5859, 5.739, 5.966,
-        ];
-        const BURN_NEW_TABLE = [
-          -4.7061, -5.0957, -6.0022, -7.1498, -6.6149, -6.3165, -6.5097, -5.9768, -5.2066, -4.6372, -4.4973, -4.3091, -3.9792, -3.0085, -3.0387, -3.5622,
-          -3.9373, -3.7648, -3.4237, -3.3094, -3.1858, -3.0517, -2.8225, -2.2503, -2.0613, -1.9547, -0.9393, -0.5331, -0.4854, -0.5382, -0.4712, -0.4067,
-          -0.4388, -1.0052, -1.5648, -2.0365, -3.063, -4.2879, -5.585, -5.95, -6.3565, -7.0791, -7.3143, -7.6467, -7.5438, -7.3637, -7.3985, -7.6625,
-          -7.581, -7.0556, -6.6901, -6.7572, -6.4596, -6.2122, -6.3075, -6.5572, -6.9156, -7.2618, -7.0677, -6.9516, -7.0051, -6.9848, -6.701, -6.0519,
-          -5.827, -5.6572, -5.5405, -5.8433, -5.941, -6.0571, -5.6833, -5.5703, -5.49, -5.5903, -5.6389, -5.5875, -5.4411, -5.4228, -5.1539, -4.9709,
-          -4.2063, -3.7364, -3.3248, -2.4722, -1.4993, -0.6765, -0.3118, 0.0762, 0.3577, 0.3739, -0.9871, -1.9031, -2.3455, -3.2225, -4.2047, -5.0425,
-          -5.2392, -5.9252, -6.5912, -7.485, -7.75, -7.6674, -6.8444, -6.4063, -5.8766, -5.0873, -4.8076, -4.5808, -4.6523, -4.1011, -3.6911, -3.2033,
-          -3.3173, -3.6514, -4.0531, -3.6386, -3.2758, -2.9133, -2.2399, -1.8146, -1.5149, -1.5534, -2.1719, -2.3698, -2.2852, -1.918, -2.2294, -2.9644,
-          -3.1238, -3.4687, -3.9236, -3.9202, -3.7644, -3.6989, -3.9203, -4.2083, -4.1456, -3.5405, -3.4393, -3.1533, -2.3744, -2.3083, -2.0116, -1.725,
-          -1.7768, -1.8219, -2.2685, -2.7553, -3.3479, -3.9698, -4.5533, -4.9257, -5.2284, -5.5521, -6.3813, -7.1711, -7.7621, -8.3948, -8.6495, -8.6166,
-          -8.8629, -8.7451, -8.4062, -8.3953, -8.4743, -8.4746, -8.0905, -8.1914, -8.4317, -8.203, -8.055, -7.8141, -7.3889, -6.5087, -5.5217, -4.2616,
-          -3.4069, -2.6488, -2.1017, -1.2985, -0.6796, -0.2763, -0.2368, -0.5301, -1.1632, -1.6828, -2.4436, -3.2861, -3.8126, -4.5076, -4.7652, -4.6067,
-          -4.501, -4.3021, -4.5212, -4.1764, -3.7701, -3.2575, -3.2461, -3.093, -2.866,
-        ];
-        const burnCurve = (table, value) => {
-          const clamped = Math.max(-100, Math.min(100, value));
-          const position = ((clamped + 100) / 200) * (table.length - 1);
-          const index = Math.floor(position);
-          const fraction = position - index;
-          const next = table[Math.min(index + 1, table.length - 1)];
-          return table[index] + (next - table[index]) * fraction;
+        const prefersReducedMotion = () =>
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const DUST_GLYPHS = ['✦', '✧', '⋆', '⁕', '⊹', '❇', '❈', '❉', '❋'].map(
+          (glyph) => `${glyph}\uFE0E`,
+        );
+        const DUST_WEIGHTS = [1, 1, 0.95, 0.85, 0.85, 0.5, 0.5, 0.5, 0.5];
+        const DUST_TOTAL_WEIGHT = DUST_WEIGHTS.reduce((sum, value) => sum + value, 0);
+        const MIN_PARTICLES = 90;
+        const MAX_PARTICLES = 220;
+        const NEW_FADE_MS = 360;
+        const AMBIENT_MIN = 22;
+        const AMBIENT_MAX = 42;
+        const AMBIENT_FADE_IN_MS = 220;
+        const AMBIENT_FADE_OUT_MS = 900;
+        const PUSH_RADIUS = 120;
+
+        const rand = (min, max) => min + Math.random() * (max - min);
+        const pickGlyph = () => {
+          let value = Math.random() * DUST_TOTAL_WEIGHT;
+          for (let i = 0; i < DUST_GLYPHS.length; i += 1) {
+            value -= DUST_WEIGHTS[i];
+            if (value <= 0) return DUST_GLYPHS[i];
+          }
+          return DUST_GLYPHS[0];
         };
-        const burnSag = (value) => {
-          const clamped = Math.max(-100, Math.min(100, value));
-          const t2 = (clamped * clamped) / 2;
-          return Math.SQRT2 * (BURN_RADIUS - Math.sqrt(BURN_RADIUS * BURN_RADIUS - t2));
+        const getContentElements = () =>
+          Array.from(document.querySelectorAll('body > main, body > footer'));
+
+        const isTransparentColor = (value) =>
+          !value ||
+          value === 'transparent' ||
+          /,\s*0(?:\.0+)?\)\s*$/.test(value) ||
+          /\/\s*0(?:\.0+)?\)\s*$/.test(value);
+
+        const readDustPalette = () => {
+          const styles = getComputedStyle(document.documentElement);
+          const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+          return [
+            read('--dust-ink', '#342c58'),
+            read('--dust-gold', '#9a7a34'),
+            read('--dust-accent', '#5b4a8a'),
+            read('--dust-mute', '#4a4658'),
+          ];
         };
-        const burnBounds = (origin, W, H) => {
-          let minStart = Infinity;
-          let maxEnd = -Infinity;
-          const steps = 64;
-          for (let ix = 0; ix <= steps; ix++) {
-            const x = (W * ix) / steps;
-            for (let iy = 0; iy <= steps; iy++) {
-              const y = (H * iy) / steps;
-              const rel =
-                origin === 'right'
-                  ? x + y - BURN_RIGHT_CENTER - BURN_RIGHT_APEX
-                  : y - x;
-              const edge = origin === 'right' ? y - x : x + y;
-              const value = edge + burnSag(rel);
-              const startGap =
-                value - (burnCurve(BURN_OLD_TABLE, rel) + BURN_OLD_FADE);
-              const endGap =
-                value - (burnCurve(BURN_NEW_TABLE, rel) - BURN_NEW_FADE);
-              if (startGap < minStart) minStart = startGap;
-              if (endGap > maxEnd) maxEnd = endGap;
+        const pickDustColor = (palette) => {
+          const value = Math.random();
+          if (value < 0.55) return palette[0];
+          if (value < 0.78) return palette[1];
+          if (value < 0.92) return palette[2];
+          return palette[3];
+        };
+
+        const collectDustSources = () => {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const roots = [
+            document.querySelector('body > main'),
+            document.querySelector('body > footer'),
+          ].filter(Boolean);
+          const styleCache = new Map();
+          const styleFor = (el) => {
+            let style = styleCache.get(el);
+            if (!style) {
+              style = getComputedStyle(el);
+              styleCache.set(el, style);
+            }
+            return style;
+          };
+          const buckets = {
+            text: { sources: [], total: 0 },
+            image: { sources: [], total: 0 },
+            surface: { sources: [], total: 0 },
+          };
+          const addSource = (rect, type, extra) => {
+            const left = Math.max(0, rect.left);
+            const top = Math.max(0, rect.top);
+            const right = Math.min(vw, rect.right);
+            const bottom = Math.min(vh, rect.bottom);
+            const width = right - left;
+            const height = bottom - top;
+            if (width < 2 || height < 2) return;
+            const area = Math.min(width * height, 180000);
+            const factor = type === 'text' ? 1 : type === 'image' ? 1 : 0.14;
+            const weight = area * factor;
+            if (weight <= 0) return;
+            const bucket = buckets[type];
+            bucket.total += weight;
+            bucket.sources.push({
+              left,
+              top,
+              width,
+              height,
+              type,
+              weight,
+              cumulative: bucket.total,
+              ...(extra || {}),
+            });
+          };
+
+          for (const root of roots) {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            let node = walker.nextNode();
+            while (node) {
+              const text = node.nodeValue;
+              if (text && text.trim()) {
+                const parent = node.parentElement;
+                if (parent && !parent.closest('script, style, noscript, template, svg')) {
+                  const style = styleFor(parent);
+                  if (style.display !== 'none' && style.visibility !== 'hidden') {
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+                    const rects = range.getClientRects();
+                    const color = isTransparentColor(style.color) ? null : style.color;
+                    const fontSize = parseFloat(style.fontSize) || 16;
+                    for (const rect of rects) addSource(rect, 'text', { color, fontSize });
+                    if (range.detach) range.detach();
+                  }
+                }
+              }
+              node = walker.nextNode();
+            }
+
+            for (const el of root.querySelectorAll('img, svg')) {
+              if (el.closest('script, style, noscript, template')) continue;
+              const style = styleFor(el);
+              if (style.display === 'none' || style.visibility === 'hidden') continue;
+              addSource(el.getBoundingClientRect(), 'image', null);
+            }
+
+            for (const el of root.querySelectorAll('*')) {
+              const tag = el.tagName;
+              if (tag === 'IMG' || tag === 'SVG' || el.closest('svg')) continue;
+              const style = styleFor(el);
+              if (style.display === 'none' || style.visibility === 'hidden') continue;
+              const hasBg = !isTransparentColor(style.backgroundColor);
+              const hasBorder =
+                parseFloat(style.borderTopWidth) > 0 ||
+                parseFloat(style.borderRightWidth) > 0 ||
+                parseFloat(style.borderBottomWidth) > 0 ||
+                parseFloat(style.borderLeftWidth) > 0;
+              if (!hasBg && !hasBorder && tag !== 'HR') continue;
+              addSource(el.getBoundingClientRect(), 'surface', null);
             }
           }
-          return { minStart, maxEnd };
-        };
-        const updateBurnPosition = (origin) => {
-          const width = window.innerWidth;
-          const height = window.innerHeight;
-          if (!width || !height) return;
-          const vmax = Math.max(width, height);
-          const W = (width / vmax) * 100;
-          const H = (height / vmax) * 100;
-          const { minStart, maxEnd } = burnBounds(origin, W, H);
-          // Small margins keep the first/last frames clean without a visible stall.
-          const offsetStart = -minStart + 0.1;
-          const offsetEnd = -maxEnd - 0.25;
-          let startX;
-          let startY;
-          let endX;
-          let endY;
 
-          if (origin === 'right') {
-            // offset is sx - sy while sx + sy stays fixed, so the lateral
-            // coordinate (and therefore the arc) does not drift during sweep.
-            const center = BURN_RIGHT_CENTER - BURN_SIZE;
-            startX = (center + offsetStart) / 2;
-            startY = (center - offsetStart) / 2;
-            endX = (center + offsetEnd) / 2;
-            endY = (center - offsetEnd) / 2;
+          const active = ['text', 'image', 'surface'].filter(
+            (type) => buckets[type].sources.length > 0,
+          );
+          if (!active.length) {
+            addSource({ left: 0, top: 0, right: vw, bottom: vh }, 'surface', null);
+            active.push('surface');
+          }
+          return { buckets, active };
+        };
+
+        const sampleSource = (bucket) => {
+          if (!bucket.sources.length || bucket.total <= 0) return null;
+          const target = Math.random() * bucket.total;
+          for (const item of bucket.sources) {
+            if (target <= item.cumulative) return item;
+          }
+          return bucket.sources[bucket.sources.length - 1];
+        };
+
+        const ambientState = {
+          spans: [],
+          raf: 0,
+          lastFrame: 0,
+          startAt: 0,
+          pointer: {
+            x: -9999,
+            y: -9999,
+            lastX: -9999,
+            lastY: -9999,
+            lastTime: 0,
+            vx: 0,
+            vy: 0,
+            movedAt: 0,
+          },
+        };
+        let activeRunId = 0;
+        let dissolveSpans = [];
+        let dissolveCleanupTimer = 0;
+        let unlockTimer = 0;
+        let contentAnimations = [];
+        let activeSvtRestore = null;
+
+        const cancelContentAnimations = () => {
+          for (const animation of contentAnimations) {
+            try {
+              animation.cancel();
+            } catch {}
+          }
+          contentAnimations = [];
+        };
+
+        const hideContentImmediately = () => {
+          cancelContentAnimations();
+          for (const el of getContentElements()) {
+            el.style.opacity = '0';
+            el.dataset.dustHidden = 'true';
+          }
+        };
+
+        const restoreHiddenContent = () => {
+          for (const el of document.querySelectorAll('[data-dust-hidden]')) {
+            el.style.opacity = '';
+            delete el.dataset.dustHidden;
+          }
+        };
+
+        const fadeInContent = () => {
+          cancelContentAnimations();
+          const animations = [];
+          for (const el of getContentElements()) {
+            animations.push(
+              el.animate([{ opacity: 0 }, { opacity: 1 }], {
+                duration: NEW_FADE_MS,
+                easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+                fill: 'backwards',
+              }),
+            );
+          }
+          contentAnimations = animations;
+          return animations;
+        };
+
+        const maybeDeactivateLayer = () => {
+          if (ambientState.spans.length || dissolveSpans.length) return;
+          const layer = document.getElementById('dust-layer');
+          if (layer) delete layer.dataset.active;
+        };
+
+        const clearDustLayer = () => {
+          activeRunId += 1;
+          if (activeSvtRestore) {
+            const restore = activeSvtRestore;
+            activeSvtRestore = null;
+            restore();
+          }
+          if (dissolveCleanupTimer) {
+            window.clearTimeout(dissolveCleanupTimer);
+            dissolveCleanupTimer = 0;
+          }
+          if (unlockTimer) {
+            window.clearTimeout(unlockTimer);
+            unlockTimer = 0;
+          }
+          if (ambientState.raf) {
+            cancelAnimationFrame(ambientState.raf);
+            ambientState.raf = 0;
+          }
+          ambientState.spans = [];
+          dissolveSpans = [];
+          cancelContentAnimations();
+          restoreHiddenContent();
+          const layer = document.getElementById('dust-layer');
+          if (layer) {
+            layer.replaceChildren();
+            delete layer.dataset.active;
+          }
+          window.__dustActive = false;
+          window.__dustNavigating = false;
+        };
+
+        const buildDust = (layer) => {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const area = vw * vh;
+          const count = Math.max(
+            MIN_PARTICLES,
+            Math.min(MAX_PARTICLES, Math.round(area / 6500)),
+          );
+          const source = collectDustSources();
+          const palette = readDustPalette();
+          const fragment = document.createDocumentFragment();
+          const spans = [];
+          const spawned = [];
+          let maxEnd = 0;
+
+          const shares = { text: 0.5, image: 0.35, surface: 0.15 };
+          const totalShare = source.active.reduce((sum, type) => sum + shares[type], 0);
+          const allocations = {};
+          let assigned = 0;
+          for (const type of source.active) {
+            const amount = Math.floor((count * shares[type]) / totalShare);
+            allocations[type] = amount;
+            assigned += amount;
+          }
+          let extraIndex = 0;
+          while (assigned < count) {
+            allocations[source.active[extraIndex % source.active.length]] += 1;
+            assigned += 1;
+            extraIndex += 1;
+          }
+
+          for (const type of source.active) {
+            const bucket = source.buckets[type];
+            for (let i = 0; i < allocations[type]; i += 1) {
+              const src = sampleSource(bucket);
+              if (!src) break;
+              const x = src.left + Math.random() * src.width;
+              const y = src.top + Math.random() * src.height;
+              const glyph = pickGlyph();
+              const heavy =
+                glyph === DUST_GLYPHS[5] ||
+                glyph === DUST_GLYPHS[6] ||
+                glyph === DUST_GLYPHS[7] ||
+                glyph === DUST_GLYPHS[8];
+              let baseSize;
+              if (src.type === 'text') {
+                baseSize = Math.min(18, Math.max(8, (src.fontSize || 16) * 0.55));
+              } else {
+                baseSize = rand(8, 14);
+              }
+              const size = Math.min(
+                19,
+                Math.max(8, baseSize * rand(0.82, 1.22) * (heavy ? 1.12 : 1)),
+              );
+              const delay = Math.round(rand(0, 70));
+              const duration = Math.round(rand(650, 950));
+              const driftX = rand(-36, 36);
+              const driftY = rand(-48, 14);
+              const rotation = rand(-65, 65);
+              const endScale = rand(0.25, 0.55);
+              const peak = rand(0.42, 0.88);
+              const color = src.color || pickDustColor(palette);
+
+              const span = document.createElement('span');
+              span.className = 'dust-glyph';
+              span.textContent = glyph;
+              span.setAttribute('aria-hidden', 'true');
+              span.style.left = `${x.toFixed(1)}px`;
+              span.style.top = `${y.toFixed(1)}px`;
+              span.style.fontSize = `${size.toFixed(1)}px`;
+              span.style.color = color;
+              span.style.setProperty('--dust-dx', `${driftX.toFixed(1)}px`);
+              span.style.setProperty('--dust-dy', `${driftY.toFixed(1)}px`);
+              span.style.setProperty('--dust-rot', `${rotation.toFixed(1)}deg`);
+              span.style.setProperty('--dust-scale', endScale.toFixed(3));
+              span.style.setProperty('--dust-peak', peak.toFixed(3));
+              span.style.setProperty('--dust-duration', `${duration}ms`);
+              span.style.setProperty('--dust-delay', `${delay}ms`);
+              fragment.appendChild(span);
+              spans.push(span);
+              spawned.push({ x, y, size, color, glyph });
+              maxEnd = Math.max(maxEnd, delay + duration);
+            }
+          }
+
+          layer.replaceChildren(fragment);
+          layer.dataset.active = 'true';
+          return { spans, spawned, maxEnd };
+        };
+
+        const tickAmbient = (now) => {
+          ambientState.raf = 0;
+          const spans = ambientState.spans;
+          if (!spans.length) {
+            maybeDeactivateLayer();
+            return;
+          }
+          const dt = Math.min(0.05, Math.max(0.001, (now - ambientState.lastFrame) / 1000));
+          ambientState.lastFrame = now;
+          const pointer = ambientState.pointer;
+          const pointerDecay = Math.exp(-7 * dt);
+          pointer.vx *= pointerDecay;
+          pointer.vy *= pointerDecay;
+          const pointerFresh = now - pointer.movedAt < 220;
+          const pointerSpeed = Math.min(1800, Math.hypot(pointer.vx, pointer.vy));
+          const remaining = [];
+          for (const p of spans) {
+            const timeLeft = p.life - now;
+            if (timeLeft <= 0) {
+              p.el.remove();
+              continue;
+            }
+            const age = now - p.bornAt;
+            if (age >= 0) {
+              if (pointerFresh) {
+                const dx = p.x - pointer.x;
+                const dy = p.y - pointer.y;
+                const dist2 = dx * dx + dy * dy;
+                if (dist2 < PUSH_RADIUS * PUSH_RADIUS) {
+                  const dist = Math.sqrt(dist2) || 0.001;
+                  const falloff = 1 - dist / PUSH_RADIUS;
+                  const accel = falloff * (120 + pointerSpeed * 2.2);
+                  p.vx += ((dx / dist) * accel + pointer.vx * 1.8) * falloff * dt;
+                  p.vy += ((dy / dist) * accel + pointer.vy * 1.8) * falloff * dt;
+                }
+              }
+              const relax = 1 - Math.exp(-1.5 * dt);
+              p.vx += (p.baseVx - p.vx) * relax;
+              p.vy += (p.baseVy - p.vy) * relax;
+              const speed = Math.hypot(p.vx, p.vy);
+              if (speed > 560) {
+                const scale = 560 / speed;
+                p.vx *= scale;
+                p.vy *= scale;
+              }
+              const elapsed = (now - p.startAt) * 0.001;
+              const sway = Math.sin(p.swayPhase + elapsed * p.swaySpeed) * p.swayAmp;
+              p.x += (p.vx + sway) * dt;
+              p.y += p.vy * dt;
+              const fadeIn = Math.min(1, age / AMBIENT_FADE_IN_MS);
+              const fadeOut = Math.min(1, Math.max(0, timeLeft / AMBIENT_FADE_OUT_MS));
+              p.el.style.opacity = (p.peak * fadeIn * fadeOut).toFixed(3);
+              p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(
+                1,
+              )}px, 0) rotate(${p.rot.toFixed(1)}deg) scale(${p.scale.toFixed(2)})`;
+            }
+            remaining.push(p);
+          }
+          ambientState.spans = remaining;
+          if (remaining.length) {
+            ambientState.raf = requestAnimationFrame(tickAmbient);
           } else {
-            // offset is -2 * position - size along the left diagonal.
-            const tStart = -(offsetStart + BURN_SIZE) / 2;
-            const tEnd = -(offsetEnd + BURN_SIZE) / 2;
-            startX = startY = tStart;
-            endX = endY = tEnd;
+            maybeDeactivateLayer();
           }
-
-          const style = currentRoot().style;
-          const fmt = (value) => `${value.toFixed(3)}vmax`;
-          style.setProperty('--burn-start-x', fmt(startX));
-          style.setProperty('--burn-start-y', fmt(startY));
-          style.setProperty('--burn-end-x', fmt(endX));
-          style.setProperty('--burn-end-y', fmt(endY));
         };
 
-        const burnDurationMs = () => {
-          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
-          const raw = getComputedStyle(currentRoot()).getPropertyValue('--burn-duration').trim();
-          if (!raw) return 2400;
-          if (raw.endsWith('ms')) return Number.parseFloat(raw) || 2400;
-          if (raw.endsWith('s')) return (Number.parseFloat(raw) || 2.4) * 1000;
-          return Number.parseFloat(raw) || 2400;
-        };
-
-        const setOrigin = (origin) => {
-          window.__burnOrigin = origin;
-          currentRoot().dataset.burnOrigin = origin;
-          updateBurnPosition(origin);
-        };
-        const setTransition = (transition) => {
-          window.__pageTransition = transition;
-          currentRoot().dataset.pageTransition = transition;
-        };
-
-        if (!('__burnLock' in window)) window.__burnLock = null;
-        const burnLocked = () => {
-          const lock = window.__burnLock;
-          if (!lock) return false;
-          if (performance.now() > lock.deadline) {
-            window.__burnLock = null;
-            return false;
+        const spawnAmbient = (layer, spawned) => {
+          if (!spawned.length) return;
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const area = vw * vh;
+          const count = Math.min(
+            spawned.length,
+            Math.max(AMBIENT_MIN, Math.min(AMBIENT_MAX, Math.round(area / 30000))),
+          );
+          const palette = readDustPalette();
+          const now = performance.now();
+          const fragment = document.createDocumentFragment();
+          for (let i = 0; i < count; i += 1) {
+            const seed = spawned[Math.floor(Math.random() * spawned.length)];
+            const x = Math.max(10, Math.min(vw - 10, seed.x + rand(-8, 8)));
+            const y = Math.max(10, Math.min(vh - 10, seed.y + rand(-8, 8)));
+            const span = document.createElement('span');
+            span.className = 'dust-glyph is-ambient';
+            span.textContent = pickGlyph();
+            span.setAttribute('aria-hidden', 'true');
+            span.style.left = '0px';
+            span.style.top = '0px';
+            span.style.fontSize = `${Math.max(7, seed.size * rand(0.7, 0.95)).toFixed(1)}px`;
+            span.style.color = seed.color || pickDustColor(palette);
+            span.style.opacity = '0';
+            span.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(
+              1,
+            )}px, 0) rotate(0deg) scale(1)`;
+            fragment.appendChild(span);
+            ambientState.spans.push({
+              el: span,
+              x,
+              y,
+              vx: rand(-6, 6),
+              vy: rand(-9, 2),
+              baseVx: rand(-4, 4),
+              baseVy: rand(-8, 2),
+              rot: rand(-30, 30),
+              scale: rand(0.72, 1),
+              peak: rand(0.32, 0.64),
+              bornAt: now + rand(0, 220),
+              life: now + rand(2300, 3000),
+              startAt: now,
+              swayPhase: rand(0, Math.PI * 2),
+              swaySpeed: rand(0.8, 1.6),
+              swayAmp: rand(2, 7),
+            });
           }
-          const running = document
-            .getAnimations()
-            .filter(
-              (animation) =>
-                animation.effect &&
-                animation.effect.pseudoElement &&
-                animation.effect.pseudoElement.includes('view-transition'),
-            );
-          if (running.length) {
-            const burning = running.some(
-              (animation) =>
-                typeof animation.animationName === 'string' &&
-                animation.animationName.startsWith('burn-') &&
-                animation.playState !== 'finished',
-            );
-            if (burning) {
-              lock.started = true;
-              return true;
-            }
-          }
-          if (lock.started) {
-            window.__burnLock = null;
-            return false;
-          }
-          return true;
-        };
-        const watchBurnLock = (lock) => {
-          if (window.__burnLock !== lock) return;
-          if (!burnLocked()) return;
-          requestAnimationFrame(() => watchBurnLock(lock));
+          layer.appendChild(fragment);
+          ambientState.startAt = now;
+          ambientState.lastFrame = now;
+          if (!ambientState.raf) ambientState.raf = requestAnimationFrame(tickAmbient);
         };
 
-        setOrigin(window.__burnOrigin || 'left');
-        setTransition(window.__pageTransition || 'burn');
+        const startDustNavigation = (href) => {
+          if (window.__dustActive) return;
+          const navigate = window.__astroNavigate;
+          const layer = document.getElementById('dust-layer');
+          if (!navigate || !layer) {
+            window.location.href = href;
+            return;
+          }
+          clearDustLayer();
+          const runId = ++activeRunId;
+          window.__dustActive = true;
+          window.__dustNavigating = true;
+          const startedAt = performance.now();
+          const built = buildDust(layer);
+          dissolveSpans = built.spans;
+          const spawned = built.spawned;
+          const maxEnd = built.maxEnd;
+          hideContentImmediately();
 
-        if (!window.__burnOriginBound) {
-          window.__burnOriginBound = true;
+          const originalStartViewTransition = document.startViewTransition;
+          let fakeStartViewTransition = null;
+          let pendingUpdate = null;
+          let updateStarted = false;
+          let updateResolve;
+          let updateReject;
+          let aborted = false;
+          let swapped = false;
+          let swapTimer = 0;
+          let watchdogTimer = 0;
 
-          window.addEventListener('resize', () => {
-            updateBurnPosition(window.__burnOrigin || 'left');
+          const updateCallbackDone = new Promise((resolve, reject) => {
+            updateResolve = resolve;
+            updateReject = reject;
           });
 
-          document.addEventListener(
+          const restoreVT = () => {
+            if (
+              fakeStartViewTransition &&
+              document.startViewTransition === fakeStartViewTransition
+            ) {
+              document.startViewTransition = originalStartViewTransition;
+            }
+            if (activeSvtRestore === restoreVT) activeSvtRestore = null;
+          };
+
+          const abortRun = (restoreContent, fallbackHref) => {
+            if (aborted) return;
+            aborted = true;
+            window.clearTimeout(swapTimer);
+            window.clearTimeout(watchdogTimer);
+            document.removeEventListener('astro:after-swap', onAfterSwap);
+            restoreVT();
+            if (runId !== activeRunId) {
+              if (fallbackHref) window.location.href = fallbackHref;
+              return;
+            }
+            if (restoreContent) {
+              cancelContentAnimations();
+              restoreHiddenContent();
+            }
+            if (dissolveCleanupTimer) {
+              window.clearTimeout(dissolveCleanupTimer);
+              dissolveCleanupTimer = 0;
+            }
+            if (unlockTimer) {
+              window.clearTimeout(unlockTimer);
+              unlockTimer = 0;
+            }
+            if (ambientState.raf) {
+              cancelAnimationFrame(ambientState.raf);
+              ambientState.raf = 0;
+            }
+            ambientState.spans = [];
+            dissolveSpans = [];
+            layer.replaceChildren();
+            delete layer.dataset.active;
+            window.__dustActive = false;
+            window.__dustNavigating = false;
+            if (fallbackHref) window.location.href = fallbackHref;
+          };
+
+          const runUpdate = () => {
+            if (updateStarted || !pendingUpdate) return;
+            updateStarted = true;
+            window.clearTimeout(swapTimer);
+            const update = pendingUpdate;
+            pendingUpdate = null;
+            Promise.resolve()
+              .then(() => update())
+              .then(
+                () => updateResolve(),
+                (error) => updateReject(error),
+              );
+          };
+
+          fakeStartViewTransition = (update) => {
+            pendingUpdate = update;
+            swapTimer = window.setTimeout(runUpdate, 0);
+            return {
+              updateCallbackDone,
+              ready: updateCallbackDone,
+              finished: updateCallbackDone.catch(() => {}),
+              skipTransition() {
+                if (!updateStarted && pendingUpdate) {
+                  window.clearTimeout(swapTimer);
+                  runUpdate();
+                }
+              },
+              types: new Set(),
+            };
+          };
+
+          const onAfterSwap = () => {
+            if (aborted) return;
+            document.removeEventListener('astro:after-swap', onAfterSwap);
+            if (runId !== activeRunId) return;
+            swapped = true;
+            window.clearTimeout(watchdogTimer);
+            restoreVT();
+            window.__dustNavigating = false;
+            cancelContentAnimations();
+            fadeInContent();
+            spawnAmbient(layer, spawned);
+            const cleanupDelay = Math.max(0, maxEnd + 80 - (performance.now() - startedAt));
+            dissolveCleanupTimer = window.setTimeout(() => {
+              if (runId !== activeRunId) return;
+              dissolveCleanupTimer = 0;
+              for (const span of dissolveSpans) span.remove();
+              dissolveSpans = [];
+              maybeDeactivateLayer();
+            }, cleanupDelay);
+            unlockTimer = window.setTimeout(() => {
+              if (runId !== activeRunId) return;
+              unlockTimer = 0;
+              window.__dustActive = false;
+            }, NEW_FADE_MS + 40);
+          };
+
+          document.addEventListener('astro:after-swap', onAfterSwap);
+          document.startViewTransition = fakeStartViewTransition;
+          activeSvtRestore = restoreVT;
+          watchdogTimer = window.setTimeout(() => {
+            if (aborted || runId !== activeRunId) return;
+            abortRun(true, href);
+          }, 5000);
+
+          Promise.resolve()
+            .then(() => navigate(href))
+            .catch(() => {
+              if (runId === activeRunId) abortRun(true);
+            });
+        };
+
+        if (!window.__transitionBound) {
+          window.__transitionBound = true;
+
+          window.addEventListener(
+            'pointermove',
+            (event) => {
+              if (!ambientState.spans.length) return;
+              const pointer = ambientState.pointer;
+              const now = performance.now();
+              const x = event.clientX;
+              const y = event.clientY;
+              if (pointer.lastTime && now - pointer.lastTime < 300) {
+                const dt = Math.max(4, now - pointer.lastTime);
+                const ivx = ((x - pointer.lastX) / dt) * 1000;
+                const ivy = ((y - pointer.lastY) / dt) * 1000;
+                pointer.vx = pointer.vx * 0.55 + ivx * 0.45;
+                pointer.vy = pointer.vy * 0.55 + ivy * 0.45;
+              } else {
+                pointer.vx = 0;
+                pointer.vy = 0;
+              }
+              pointer.x = x;
+              pointer.y = y;
+              pointer.lastX = x;
+              pointer.lastY = y;
+              pointer.lastTime = now;
+              pointer.movedAt = now;
+            },
+            { passive: true },
+          );
+
+          window.addEventListener(
             'click',
             (event) => {
-              const target = event.target instanceof Element ? event.target.closest('a[href]') : null;
+              if (event.defaultPrevented) return;
+              const target =
+                event.target instanceof Element ? event.target.closest('a[href]') : null;
               if (!target) return;
               if (
-                event.defaultPrevented ||
                 event.button !== 0 ||
                 event.metaKey ||
                 event.ctrlKey ||
@@ -360,8 +753,9 @@ const usesMincho = isHome || path === '/origins';
                 event.altKey
               )
                 return;
-              if ((target.target && target.target !== '_self') || target.hasAttribute('download')) return;
-
+              if ((target.target && target.target !== '_self') || target.hasAttribute('download'))
+                return;
+              if (target.hasAttribute('data-astro-reload')) return;
               let url;
               try {
                 url = new URL(target.href, location.href);
@@ -370,7 +764,7 @@ const usesMincho = isHome || path === '/origins';
               }
               if (url.origin !== location.origin) return;
 
-              if (burnLocked()) {
+              if (window.__dustActive) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 return;
@@ -386,18 +780,12 @@ const usesMincho = isHome || path === '/origins';
                 return;
               }
 
-              if (transitionFor(current.pathname, url.pathname) !== 'burn') return;
+              if (transitionFor(current.pathname, url.pathname) !== 'dust') return;
+              if (prefersReducedMotion()) return;
 
-              let origin;
-              if (target.closest('nav')) {
-                origin = 'right';
-              } else if (target.closest('header')) {
-                origin = 'left';
-              } else {
-                const rect = target.getBoundingClientRect();
-                origin = rect.left + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
-              }
-              setOrigin(origin);
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              startDustNavigation(url.href);
             },
             true,
           );
@@ -405,49 +793,30 @@ const usesMincho = isHome || path === '/origins';
           document.addEventListener('astro:before-preparation', (event) => {
             const fromPath = event.from?.pathname || location.pathname;
             const toPath = event.to?.pathname || location.pathname;
-            setTransition(transitionFor(fromPath, toPath));
+            setPageTransition(transitionFor(fromPath, toPath));
+            if (!window.__dustNavigating) clearDustLayer();
           });
 
           document.addEventListener('astro:before-swap', (event) => {
-            const origin = window.__burnOrigin || 'left';
-            const transition = window.__pageTransition || 'burn';
-            const root = currentRoot();
-            root.dataset.burnOrigin = origin;
-            root.dataset.pageTransition = transition;
-            updateBurnPosition(origin);
-            window.__burnLock = (() => {
-              if (transition !== 'burn') return null;
-              const duration = burnDurationMs();
-              if (duration <= 0) return null;
-              return { started: false, deadline: performance.now() + duration + 500 };
-            })();
-            if (window.__burnLock) {
-              const lock = window.__burnLock;
-              requestAnimationFrame(() => watchBurnLock(lock));
-            }
+            const fromPath = event.from?.pathname || location.pathname;
+            const toPath = event.to?.pathname || location.pathname;
+            const kind = transitionFor(fromPath, toPath);
+            window.__pageTransition = kind;
             try {
-              const nextRoot = event.newDocument.documentElement;
-              nextRoot.dataset.burnOrigin = origin;
-              nextRoot.dataset.pageTransition = transition;
-              for (const prop of [
-                '--burn-start-x',
-                '--burn-start-y',
-                '--burn-end-x',
-                '--burn-end-y',
-              ]) {
-                nextRoot.style.setProperty(prop, root.style.getPropertyValue(prop));
-              }
+              event.newDocument.documentElement.dataset.pageTransition = kind;
             } catch {}
           });
 
           document.addEventListener('astro:after-swap', () => {
-            const root = currentRoot();
-            root.dataset.burnOrigin = window.__burnOrigin || 'left';
-            root.dataset.pageTransition = window.__pageTransition || 'burn';
-            updateBurnPosition(window.__burnOrigin || 'left');
+            currentRoot().dataset.pageTransition = window.__pageTransition || 'dust';
           });
         }
       })();
+    </script>
+    <script>
+      import { navigate } from 'astro:transitions/client';
+
+      window.__astroNavigate = navigate;
     </script>
     <title>{pageTitle}</title>
   </head>
@@ -457,6 +826,12 @@ const usesMincho = isHome || path === '/origins';
       <slot />
     </main>
     <Footer />
+    <div
+      class="dust-layer"
+      id="dust-layer"
+      transition:persist="dust-layer"
+      aria-hidden="true"
+    ></div>
   </body>
 </html>
 
@@ -469,14 +844,11 @@ const usesMincho = isHome || path === '/origins';
 
   :root {
     color-scheme: light dark;
-    /* Tuning knobs for the burn page transition. */
-    --burn-duration: 400ms;
-    --burn-easing: cubic-bezier(1, 0, 1, 1);
-    --burn-size: 270vmax;
-    --burn-start-x: -143.55vmax;
-    --burn-start-y: -143.55vmax;
-    --burn-end-x: -23.025vmax;
-    --burn-end-y: -23.025vmax;
+    /* Star-dust transition palette. */
+    --dust-ink: #342c58;
+    --dust-gold: #9a7a34;
+    --dust-accent: #5b4a8a;
+    --dust-mute: #4a4658;
   }
 
   :root[data-theme='light'] {
@@ -485,6 +857,10 @@ const usesMincho = isHome || path === '/origins';
 
   :root[data-theme='dark'] {
     color-scheme: dark;
+    --dust-ink: #f4e8cb;
+    --dust-gold: #e2c07a;
+    --dust-accent: #b9c8e8;
+    --dust-mute: #d9c49a;
   }
 
   body {
@@ -543,6 +919,20 @@ const usesMincho = isHome || path === '/origins';
     font-family: var(--font-source-serif-4), serif;
   }
 
+  body > header {
+    view-transition-name: site-header;
+  }
+
+  ::view-transition-group(site-header),
+  ::view-transition-old(site-header),
+  ::view-transition-new(site-header) {
+    animation: none !important;
+  }
+
+  ::view-transition-old(site-header) {
+    display: none;
+  }
+
   header,
   main,
   footer {
@@ -574,63 +964,65 @@ const usesMincho = isHome || path === '/origins';
     pointer-events: none !important;
   }
 
-  :root[data-page-transition='burn']::view-transition {
-    background-image: url('/burn-backdrop-left.webp');
-    background-repeat: no-repeat;
-    background-size: var(--burn-size) var(--burn-size);
-    background-position: var(--burn-start-x) var(--burn-start-y);
-    animation: burn-backdrop var(--burn-duration) var(--burn-easing) both;
+  .dust-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: none;
+    overflow: hidden;
+    pointer-events: none;
+    contain: layout paint style;
   }
 
-  :root[data-page-transition='burn'][data-burn-origin='right']::view-transition {
-    background-image: url('/burn-backdrop-right.webp');
+  .dust-layer[data-active='true'] {
+    display: block;
   }
 
-  :root[data-page-transition='burn'][data-theme='dark']::view-transition {
-    background-image: url('/burn-backdrop-left-dark.webp');
+  .dust-glyph {
+    position: absolute;
+    display: block;
+    line-height: 1;
+    white-space: nowrap;
+    font-family: 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'Noto Serif',
+      'Adwaita Sans', serif;
+    font-variant-emoji: text;
+    user-select: none;
+    pointer-events: none;
+    transform-origin: center;
+    animation-name: dust-drift, dust-fade;
+    animation-duration: var(--dust-duration, 800ms);
+    animation-delay: var(--dust-delay, 0ms);
+    animation-timing-function: cubic-bezier(0.16, 0.84, 0.28, 1), linear;
+    animation-fill-mode: both;
   }
 
-  :root[data-page-transition='burn'][data-theme='dark'][data-burn-origin='right']::view-transition {
-    background-image: url('/burn-backdrop-right-dark.webp');
+  .dust-glyph.is-ambient {
+    animation: none;
+    will-change: transform, opacity;
+  }
+
+  @keyframes dust-drift {
+    from {
+      transform: translate3d(0, 0, 0) scale(0.96) rotate(0deg);
+    }
+    to {
+      transform: translate3d(var(--dust-dx, 0px), var(--dust-dy, 0px), 0)
+        scale(var(--dust-scale, 0.4)) rotate(var(--dust-rot, 0deg));
+    }
+  }
+
+  @keyframes dust-fade {
+    0% {
+      opacity: var(--dust-peak, 0.6);
+    }
+    100% {
+      opacity: 0;
+    }
   }
 
   ::view-transition-group(root),
   ::view-transition-image-pair(root) {
     animation: none;
-  }
-
-  :root[data-page-transition='burn']::view-transition-old(root),
-  :root[data-page-transition='burn']::view-transition-new(root) {
-    mask-repeat: no-repeat;
-    mask-mode: alpha;
-    mix-blend-mode: normal;
-    animation-duration: var(--burn-duration);
-    animation-timing-function: var(--burn-easing);
-    animation-fill-mode: both;
-  }
-
-  :root[data-page-transition='burn']::view-transition-old(root) {
-    z-index: 2;
-    mask-image: url('/burn-mask-old-left.webp');
-    mask-size: var(--burn-size) var(--burn-size);
-    mask-position: var(--burn-start-x) var(--burn-start-y);
-    animation-name: burn-old;
-  }
-
-  :root[data-page-transition='burn'][data-burn-origin='right']::view-transition-old(root) {
-    mask-image: url('/burn-mask-old-right.webp');
-  }
-
-  :root[data-page-transition='burn']::view-transition-new(root) {
-    z-index: 1;
-    mask-image: url('/burn-mask-new-left.webp');
-    mask-size: var(--burn-size) var(--burn-size);
-    mask-position: var(--burn-start-x) var(--burn-start-y);
-    animation-name: burn-new;
-  }
-
-  :root[data-page-transition='burn'][data-burn-origin='right']::view-transition-new(root) {
-    mask-image: url('/burn-mask-new-right.webp');
   }
 
   :root[data-page-transition='collection']::view-transition {
@@ -666,33 +1058,6 @@ const usesMincho = isHome || path === '/origins';
     }
   }
 
-  @keyframes burn-old {
-    from {
-      mask-position: var(--burn-start-x) var(--burn-start-y);
-    }
-    to {
-      mask-position: var(--burn-end-x) var(--burn-end-y);
-    }
-  }
-
-  @keyframes burn-new {
-    from {
-      mask-position: var(--burn-start-x) var(--burn-start-y);
-    }
-    to {
-      mask-position: var(--burn-end-x) var(--burn-end-y);
-    }
-  }
-
-  @keyframes burn-backdrop {
-    from {
-      background-position: var(--burn-start-x) var(--burn-start-y);
-    }
-    to {
-      background-position: var(--burn-end-x) var(--burn-end-y);
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     ::view-transition {
       animation: none !important;
@@ -707,8 +1072,20 @@ const usesMincho = isHome || path === '/origins';
     ::view-transition-old(*),
     ::view-transition-new(*) {
       animation: none !important;
-      mask-image: none !important;
+      transform: none !important;
+      mix-blend-mode: normal !important;
+    }
+
+    ::view-transition-old(*) {
+      opacity: 0 !important;
+    }
+
+    ::view-transition-new(*) {
       opacity: 1 !important;
+    }
+
+    .dust-layer {
+      display: none !important;
     }
   }
 </style>

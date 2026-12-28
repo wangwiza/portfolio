@@ -20,8 +20,8 @@ const href = `/artifacts/${artifact.id}`;
         <Image
           src={cover}
           alt={coverAlt ?? ''}
-          widths={[400, 800]}
-          sizes="(max-width: 640px) 100vw, 400px"
+          widths={[200, 400, 800]}
+          sizes="(max-width: 945px) 22vw, 13rem"
         />
       ) : (
         <ImageFallback />
@@ -54,7 +54,7 @@ const href = `/artifacts/${artifact.id}`;
 
   .artifact-media {
     display: flex;
-    flex: 0 0 13rem;
+    flex: 0 0 clamp(5rem, 22vw, 13rem);
     align-items: center;
   }
 
@@ -115,21 +115,5 @@ const href = `/artifacts/${artifact.id}`;
   .artifact-tags li {
     padding: 0.1rem 0.45rem;
     border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
-  }
-
-  @media (max-width: 560px) {
-    .artifact-card {
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .artifact-media {
-      display: block;
-      flex: none;
-    }
-
-    .artifact-body {
-      padding: 0;
-    }
   }
 </style>

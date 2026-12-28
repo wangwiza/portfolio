@@ -12,7 +12,7 @@ function isActive(href: string): boolean {
 }
 ---
 
-<header>
+<header transition:persist="site-header">
   <a href="/">william wang</a>
   <div class="header-right">
     <nav aria-label="Main">
@@ -124,6 +124,21 @@ function isActive(href: string): boolean {
     }
   }
 
+  function syncNavState() {
+    const path = location.pathname.replace(/\/+$/, '') || '/';
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('header nav a[href]')) {
+      const href = link.getAttribute('href');
+      if (!href) continue;
+      if (path === href || path.startsWith(`${href}/`)) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
+  function syncHeader() {
+    syncThemeToggle();
+    syncNavState();
+  }
+
   const themeWindow = window as typeof window & { __themeToggleBound?: boolean };
 
   if (!themeWindow.__themeToggleBound) {
@@ -139,14 +154,12 @@ function isActive(href: string): boolean {
       try {
         localStorage.setItem('theme', next);
       } catch {}
-      (
-        window as typeof window & { __preloadBurnBackdrops?: (theme: string) => void }
-      ).__preloadBurnBackdrops?.(next);
       syncThemeToggle();
     });
 
-    document.addEventListener('astro:page-load', syncThemeToggle);
+    document.addEventListener('astro:after-swap', syncHeader);
+    document.addEventListener('astro:page-load', syncHeader);
   }
 
-  syncThemeToggle();
+  syncHeader();
 </script>

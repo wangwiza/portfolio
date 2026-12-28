@@ -1,0 +1,66 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate } from '../utils/date';
+
+interface Props {
+  posts: CollectionEntry<'journal'>[];
+  headingLevel?: 2 | 3;
+}
+
+const { posts, headingLevel = 2 } = Astro.props;
+---
+
+<ul class="journal-list">
+  {
+    posts.map((post) => (
+      <li>
+        <article class="journal-entry">
+          <time class="journal-date" datetime={post.data.pubDate.toISOString()}>
+            {formatDate(post.data.pubDate)}
+          </time>
+          {headingLevel === 3 ? (
+            <h3>
+              <a href={`/journal/${post.id}`}>{post.data.title}</a>
+            </h3>
+          ) : (
+            <h2>
+              <a href={`/journal/${post.id}`}>{post.data.title}</a>
+            </h2>
+          )}
+        </article>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .journal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .journal-entry {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 1rem;
+  }
+
+  .journal-date {
+    color: color-mix(in srgb, CanvasText 65%, transparent);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .journal-entry h2,
+  .journal-entry h3 {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+</style>

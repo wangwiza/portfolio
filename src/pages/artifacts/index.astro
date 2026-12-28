@@ -10,13 +10,13 @@ const groups = [
     items: artifacts.filter((artifact) => artifact.data.category === 'professional'),
   },
   {
-    title: 'personal work',
+    title: 'personal projects',
     items: artifacts.filter((artifact) => artifact.data.category === 'personal'),
   },
 ].filter((group) => group.items.length > 0);
 ---
 
-<BaseLayout title="artifacts" description="Professional and personal work.">
+<BaseLayout title="artifacts" description="Professional and personal projects.">
   <div class="artifacts-page">
     <h1>artifacts</h1>
 

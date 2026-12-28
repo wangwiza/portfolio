@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import meImage from '../assets/origins/me.jpg';
 import { SITE } from '../consts';
 ---
 
@@ -17,6 +19,15 @@ import { SITE } from '../consts';
     <li>linkedin: <a href={SITE.linkedin} target="_blank" rel="noopener noreferrer">linkedin.com/in/wangwiza</a></li>
     <li>github: <a href={SITE.github} target="_blank" rel="noopener noreferrer">github.com/wangwiza</a></li>
   </ul>
+
+  <Image
+    src={meImage}
+    alt="William Wang"
+    class="portrait"
+    loading="eager"
+    fetchpriority="high"
+  />
+
 
   <h2>statement</h2>
   <p>
@@ -50,5 +61,12 @@ import { SITE } from '../consts';
 <style>
 .cn {
   font-family: var(--font-shippori-mincho), serif;
+}
+
+.portrait {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
 }
 </style>

@@ -1,13 +1,23 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import JournalList from '../components/JournalList.astro';
+import { getArtifacts, getJournalPosts } from '../utils/content';
 import heroImage from '../assets/home/hero.jpg';
 import Crown from '../assets/home/crown.svg';
 import Staff from '../assets/home/staff.svg';
+
+const featuredSlugs = ['decide-cv', 'p5r-animator', 'genshin-network'];
+const artifacts = await getArtifacts();
+const featuredArtifacts = featuredSlugs.flatMap((slug) => {
+  const artifact = artifacts.find((entry) => entry.id === slug);
+  return artifact ? [artifact] : [];
+});
+const recentPosts = (await getJournalPosts()).slice(0, 3);
 ---
 
 <BaseLayout>
-  <section>
+  <section class="hero">
     <div class="hero-text">
       <Image
         src={heroImage}
@@ -71,6 +81,60 @@ import Staff from '../assets/home/staff.svg';
       <p>honing the craft of computational wizardry.</p>
     </div>
   </section>
+
+  <div class="home-sections">
+    <section class="bio" aria-labelledby="bio-heading">
+      <div class="section-heading">
+        <h2 id="bio-heading">about</h2>
+        <a href="/origins">more about me &rarr;</a>
+      </div>
+      <p>
+        I'm an engineer, a musician, and an artist. I've worked on notification systems at Patreon and Amazon Ring, helping deliver push/email/feed notifications to millions of people (which is odd for someone who doesn't turn on notifications).
+      </p>
+    </section>
+
+    {
+      featuredArtifacts.length > 0 && (
+        <section class="featured" aria-labelledby="featured-heading">
+          <div class="section-heading">
+            <h2 id="featured-heading">featured artifacts</h2>
+            <a href="/artifacts">all artifacts &rarr;</a>
+          </div>
+          <div class="featured-grid">
+            {featuredArtifacts.map((artifact) => (
+              <article class="featured-card">
+                <h3>
+                  <a href={`/artifacts/${artifact.id}`}>{artifact.data.title}</a>
+                </h3>
+                <p>{artifact.data.description}</p>
+                {artifact.data.tags.length > 0 && (
+                  <ul class="tags" aria-label="Tags">
+                    {artifact.data.tags.map((tag) => (
+                      <li>{tag}</li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <section class="recent" aria-labelledby="recent-heading">
+      <div class="section-heading">
+        <h2 id="recent-heading">recent journal</h2>
+        <a href="/journal">all entries &rarr;</a>
+      </div>
+      {
+        recentPosts.length === 0 ? (
+          <p>No entries yet.</p>
+        ) : (
+          <JournalList posts={recentPosts} headingLevel={3} />
+        )
+      }
+    </section>
+  </div>
 </BaseLayout>
 
 <style>
@@ -80,11 +144,11 @@ import Staff from '../assets/home/staff.svg';
     font-display: swap;
   }
 
-  section {
+  .hero {
     display: flex;
-    flex: 1;
     align-items: center;
     justify-content: center;
+    min-height: calc(100svh - 6rem);
     text-align: center;
   }
 
@@ -130,6 +194,10 @@ import Staff from '../assets/home/staff.svg';
     align-items: flex-start;
     width: max-content;
     transform: translateX(-50%);
+    cursor: pointer;
+  }
+
+  .hero-title.is-playing {
     cursor: default;
   }
 
@@ -394,13 +462,145 @@ import Staff from '../assets/home/staff.svg';
     display: none;
   }
 
-  p {
+  .hero-text > p {
     margin: 0;
     width: 0;
     min-width: 100%;
     font-size: clamp(1rem, 1.6vw, 1.25rem);
     line-height: 1.4;
     text-wrap: balance;
+  }
+
+  .home-sections {
+    display: grid;
+    gap: 4.5rem;
+    width: 100%;
+    max-width: 60rem;
+    margin-inline: auto;
+    padding-block: 3rem 5rem;
+  }
+
+  .section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  }
+
+  .section-heading h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    line-height: 1.2;
+  }
+
+  .section-heading a {
+    flex-shrink: 0;
+    color: color-mix(in srgb, CanvasText 65%, transparent);
+    font-size: 0.9rem;
+    text-decoration: none;
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+  }
+
+  .section-heading a:hover,
+  .section-heading a:focus-visible {
+    color: CanvasText;
+    text-decoration: underline;
+  }
+
+  .bio p {
+    max-width: 48rem;
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .featured-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 1.25rem;
+    border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+    background: color-mix(in srgb, CanvasText 2.5%, Canvas);
+    transition: border-color 0.2s ease;
+  }
+
+  .featured-card:hover {
+    border-color: color-mix(in srgb, CanvasText 40%, transparent);
+  }
+
+  .featured-card h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    line-height: 1.3;
+  }
+
+  .featured-card h3 a {
+    color: CanvasText;
+    text-decoration: none;
+    text-underline-offset: 0.2em;
+  }
+
+  .featured-card h3 a:hover,
+  .featured-card h3 a:focus-visible {
+    text-decoration: underline;
+  }
+
+  .featured-card h3 a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  .featured-card > p {
+    margin: 0;
+    color: color-mix(in srgb, CanvasText 78%, transparent);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: auto 0 0;
+    padding: 0.4rem 0 0;
+    list-style: none;
+    font-size: 0.78rem;
+    color: color-mix(in srgb, CanvasText 65%, transparent);
+  }
+
+  .tags li {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+  }
+
+  .recent > p {
+    margin: 0;
+  }
+
+  .recent :global(.journal-list) {
+    margin-top: 0;
+  }
+
+  @media (max-width: 800px) {
+    .featured-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .home-sections {
+      gap: 3.5rem;
+      padding-block: 2rem 4rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -444,13 +644,12 @@ import Staff from '../assets/home/staff.svg';
         title.querySelectorAll<HTMLElement>('.token-name .letter, .token-surname .letter'),
       );
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      // Visible holds on the opening and closing title states, in milliseconds.
-      const INITIAL_HOLD = 2000;
+      // Visible hold on the closing title state, in milliseconds.
       const FINAL_HOLD = 2000;
       const FINAL_ENTRANCE = 1000; // 650ms token flip + 350ms slide/ornament fade-in
       const FINAL_EXIT = 350;
       const FINAL_SETTLE_BUFFER = 100;
-      const STAGE_1_AT = INITIAL_HOLD;
+      const STAGE_1_AT = 0;
       const STAGE_2_AT = STAGE_1_AT + 950;
       const STAGE_3_AT = STAGE_2_AT + 950;
       const FLIP_AT = STAGE_3_AT + 900;
@@ -462,7 +661,6 @@ import Staff from '../assets/home/staff.svg';
       let generation = 0;
       let disposed = false;
       let pendingStart = false;
-      let resumeOnVisible = false;
 
       function schedule(callback: () => void, delay: number) {
         const timer = window.setTimeout(() => {
@@ -494,12 +692,9 @@ import Staff from '../assets/home/staff.svg';
 
       function finish() {
         for (const letter of targetLetters) letter.style.transform = '';
-        title.classList.remove('is-resetting', 'is-collapsing');
+        title.classList.remove('is-resetting', 'is-collapsing', 'is-playing');
         playing = false;
         clearTimers();
-        if (!reducedMotion && !disposed) {
-          play();
-        }
       }
 
       function flipToFinal() {
@@ -597,8 +792,9 @@ import Staff from '../assets/home/staff.svg';
       }
 
       function play() {
-        if (playing || disposed || !title.isConnected) return;
+        if (playing || disposed || !title.isConnected || document.hidden) return;
         playing = true;
+        title.classList.add('is-playing');
 
         if (reducedMotion) {
           flipToFinal();
@@ -622,41 +818,9 @@ import Staff from '../assets/home/staff.svg';
         schedule(collapseAndExpand, COLLAPSE_AT);
       }
 
-      function replay() {
-        if (disposed || !title.isConnected) return;
-        generation++;
-        clearTimers();
-        cancelAnimations();
-        playing = false;
-        pendingStart = false;
-        resumeOnVisible = false;
-        resetToNameInstant();
-        play();
-      }
-
-      function onVisibilityChange() {
-        if (disposed) return;
-        if (document.hidden) {
-          const active = playing || timers.length > 0 || pendingStart;
-          if (!active) return;
-          generation++;
-          clearTimers();
-          cancelAnimations();
-          playing = false;
-          pendingStart = false;
-          resetToNameInstant();
-          resumeOnVisible = !reducedMotion;
-        } else if (pendingStart) {
-          pendingStart = false;
-          if (!reducedMotion) play();
-        } else if (resumeOnVisible) {
-          resumeOnVisible = false;
-          if (!reducedMotion) replay();
-        }
-      }
-
-      function autoplay() {
-        if (reducedMotion) return;
+      function requestPlay() {
+        if (playing || pendingStart || disposed || !title.isConnected || document.hidden) return;
+        pendingStart = true;
         const cycle = generation;
         const fonts = document.fonts;
         const fontLoad = fonts?.load
@@ -667,15 +831,26 @@ import Staff from '../assets/home/staff.svg';
           if (disposed || cycle !== generation || !title.isConnected) return;
           requestAnimationFrame(() => {
             if (disposed || cycle !== generation || !title.isConnected) return;
-            if (document.hidden) {
-              pendingStart = true;
-              return;
-            }
+            pendingStart = false;
             play();
           });
         });
       }
 
+      function onVisibilityChange() {
+        if (disposed || !document.hidden) return;
+        const active = playing || timers.length > 0 || pendingStart;
+        if (!active) return;
+        generation++;
+        clearTimers();
+        cancelAnimations();
+        playing = false;
+        pendingStart = false;
+        resetToNameInstant();
+        title.classList.remove('is-playing');
+      }
+
+      title.addEventListener('click', requestPlay);
       document.addEventListener('visibilitychange', onVisibilityChange);
 
       heroWindow.__heroCleanup = () => {
@@ -683,10 +858,9 @@ import Staff from '../assets/home/staff.svg';
         generation++;
         clearTimers();
         cancelAnimations();
+        title.removeEventListener('click', requestPlay);
         document.removeEventListener('visibilitychange', onVisibilityChange);
       };
-
-      autoplay();
     };
 
     document.addEventListener('astro:before-swap', () => {
