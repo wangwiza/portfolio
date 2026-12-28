@@ -1,4 +1,6 @@
 ---
+import AnimatedTitle from './AnimatedTitle.astro';
+
 const links = [
   { href: '/artifacts', label: 'artifacts' },
   { href: '/journal', label: 'journal' },
@@ -13,7 +15,7 @@ function isActive(href: string): boolean {
 ---
 
 <header transition:persist="site-header">
-  <a href="/">william wang</a>
+  <AnimatedTitle />
   <div class="header-right">
     <nav aria-label="Main">
       <ul>
@@ -73,6 +75,7 @@ function isActive(href: string): boolean {
     flex-wrap: wrap;
     align-items: center;
     gap: 1rem;
+    margin-left: auto;
   }
 
   nav ul {
@@ -116,11 +119,205 @@ function isActive(href: string): boolean {
 </style>
 
 <script>
+  // Theme band transition tunables.
+  const THEME_TRANSITION_DURATION = 1100;
+  const THEME_BAND_PAIRS = 8;
+  const THEME_BAND_COUNT = THEME_BAND_PAIRS * 2 + 1;
+  const THEME_PAIR_STAGGER_MS = 120;
+  const THEME_BAND_FADE_MS = 320;
+  const THEME_START_EXTENT = 0.2;
+  const THEME_END_EXTENT = 0.6;
+
+  const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+  const smoothstep = (value: number) => {
+    const x = clamp01(value);
+    return x * x * (3 - 2 * x);
+  };
+  const easeInOutSine = (progress: number) =>
+    0.5 - 0.5 * Math.cos(Math.PI * clamp01(progress));
+
+  function themeBandMask(progress: number, width: number): string {
+    const halfExtent =
+      width *
+      (THEME_START_EXTENT + (THEME_END_EXTENT - THEME_START_EXTENT) * easeInOutSine(progress));
+    const center = width / 2;
+    const left = center - halfExtent;
+    const right = center + halfExtent;
+    const columnWidth = (2 * halfExtent) / THEME_BAND_COUNT;
+    const fadeProgress = THEME_BAND_FADE_MS / THEME_TRANSITION_DURATION;
+
+    const stops = [`rgba(0,0,0,0) 0px`, `rgba(0,0,0,0) ${left.toFixed(2)}px`];
+    for (let index = 0; index < THEME_BAND_COUNT; index += 1) {
+      const distance = Math.abs(index - THEME_BAND_PAIRS);
+      const appearAt =
+        distance === 0 ? 0 : (distance * THEME_PAIR_STAGGER_MS) / THEME_TRANSITION_DURATION;
+      const alpha = smoothstep((progress - appearAt) / fadeProgress);
+      const x0 = left + index * columnWidth;
+      const x1 = x0 + columnWidth;
+      stops.push(`rgba(0,0,0,${alpha.toFixed(4)}) ${x0.toFixed(2)}px`);
+      stops.push(`rgba(0,0,0,${alpha.toFixed(4)}) ${x1.toFixed(2)}px`);
+    }
+    stops.push(`rgba(0,0,0,0) ${right.toFixed(2)}px`, `rgba(0,0,0,0) ${width.toFixed(2)}px`);
+    return `linear-gradient(to right, ${stops.join(', ')})`;
+  }
+
   function syncThemeToggle() {
     const root = document.documentElement;
     const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     for (const toggle of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
       toggle.setAttribute('aria-label', `Switch to ${next} mode`);
+    }
+  }
+
+  function applyTheme(next: string) {
+    const root = document.documentElement;
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {}
+    syncThemeToggle();
+  }
+
+  type ThemeTransitionWindow = Window &
+    typeof globalThis & {
+      __dustActive?: boolean;
+      __dustNavigating?: boolean;
+      __clearDustLayer?: () => void;
+      __themeToggleBound?: boolean;
+    };
+
+  let themeTransitionActive = false;
+  let themeTransitionRaf = 0;
+  let themeTransitionVersion = 0;
+  let themeTransitionSafety = 0;
+  let activeThemeTransition: ViewTransition | null = null;
+  let pendingThemeNext: string | null = null;
+  let pendingThemeTimer = 0;
+
+  function requestThemeChange(next: string) {
+    if (themeTransitionActive) return;
+    pendingThemeNext = next;
+    if (pendingThemeTimer) return;
+
+    const tryStart = () => {
+      pendingThemeTimer = 0;
+      if (themeTransitionActive) {
+        pendingThemeNext = null;
+        return;
+      }
+      const transitionWindow = window as ThemeTransitionWindow;
+      if (transitionWindow.__dustActive || transitionWindow.__dustNavigating) {
+        pendingThemeTimer = window.setTimeout(tryStart, 60);
+        return;
+      }
+      const target = pendingThemeNext;
+      pendingThemeNext = null;
+      if (target) animateThemeChange(target);
+    };
+    tryStart();
+  }
+
+  function animateThemeChange(next: string) {
+    const root = document.documentElement;
+    const transitionWindow = window as ThemeTransitionWindow;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced || typeof document.startViewTransition !== 'function') {
+      applyTheme(next);
+      return;
+    }
+    if (themeTransitionActive) return;
+
+    if (
+      !transitionWindow.__dustActive &&
+      !transitionWindow.__dustNavigating &&
+      document.getElementById('dust-layer')?.dataset.active === 'true'
+    ) {
+      transitionWindow.__clearDustLayer?.();
+    }
+
+    themeTransitionActive = true;
+    const version = ++themeTransitionVersion;
+    const width = Math.max(1, window.innerWidth);
+    const setFrame = (progress: number) => {
+      root.style.setProperty('--theme-band-mask', themeBandMask(progress, width));
+    };
+
+    let ended = false;
+    const endTransition = () => {
+      if (ended) return;
+      ended = true;
+      if (version === themeTransitionVersion) {
+        themeTransitionActive = false;
+        activeThemeTransition = null;
+      }
+      if (themeTransitionRaf) {
+        cancelAnimationFrame(themeTransitionRaf);
+        themeTransitionRaf = 0;
+      }
+      window.clearTimeout(themeTransitionSafety);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (version !== themeTransitionVersion) return;
+          delete root.dataset.themeTransition;
+          root.style.removeProperty('--theme-band-mask');
+          root.style.removeProperty('--theme-transition-duration');
+        });
+      });
+    };
+
+    root.dataset.themeTransition = 'true';
+    root.style.setProperty('--theme-transition-duration', `${THEME_TRANSITION_DURATION}ms`);
+    setFrame(0);
+
+    let startedAt = performance.now();
+    const tick = (now: number) => {
+      themeTransitionRaf = 0;
+      const progress = Math.min(1, Math.max(0, (now - startedAt) / THEME_TRANSITION_DURATION));
+      setFrame(progress);
+      if (progress < 1) themeTransitionRaf = requestAnimationFrame(tick);
+    };
+
+    try {
+      const transition = document.startViewTransition(() => {
+        applyTheme(next);
+      });
+      activeThemeTransition = transition;
+
+      const begin = () => {
+        startedAt = performance.now();
+        setFrame(0);
+        if (!themeTransitionRaf) themeTransitionRaf = requestAnimationFrame(tick);
+      };
+      if (transition && transition.ready && typeof transition.ready.then === 'function') {
+        transition.ready.then(begin, () => {
+          if (root.dataset.theme !== next) applyTheme(next);
+        });
+      } else {
+        begin();
+      }
+      if (transition && transition.finished && typeof transition.finished.then === 'function') {
+        transition.finished.then(
+          () => endTransition(),
+          () => {
+            if (root.dataset.theme !== next) applyTheme(next);
+            endTransition();
+          },
+        );
+      } else {
+        window.setTimeout(endTransition, THEME_TRANSITION_DURATION + 50);
+      }
+      themeTransitionSafety = window.setTimeout(() => {
+        if (activeThemeTransition && typeof activeThemeTransition.skipTransition === 'function') {
+          try {
+            activeThemeTransition.skipTransition();
+          } catch {}
+        }
+        window.setTimeout(endTransition, 100);
+      }, THEME_TRANSITION_DURATION + 2000);
+    } catch {
+      endTransition();
+      applyTheme(next);
     }
   }
 
@@ -139,7 +336,7 @@ function isActive(href: string): boolean {
     syncNavState();
   }
 
-  const themeWindow = window as typeof window & { __themeToggleBound?: boolean };
+  const themeWindow = window as ThemeTransitionWindow;
 
   if (!themeWindow.__themeToggleBound) {
     themeWindow.__themeToggleBound = true;
@@ -147,14 +344,17 @@ function isActive(href: string): boolean {
     document.addEventListener('click', (event) => {
       const target = event.target;
       if (!(target instanceof Element) || !target.closest('[data-theme-toggle]')) return;
+      if (themeTransitionActive) return;
 
       const root = document.documentElement;
       const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = next;
-      try {
-        localStorage.setItem('theme', next);
-      } catch {}
-      syncThemeToggle();
+      requestThemeChange(next);
+    });
+
+    document.addEventListener('astro:before-preparation', () => {
+      if (activeThemeTransition && typeof activeThemeTransition.skipTransition === 'function') {
+        activeThemeTransition.skipTransition();
+      }
     });
 
     document.addEventListener('astro:after-swap', syncHeader);

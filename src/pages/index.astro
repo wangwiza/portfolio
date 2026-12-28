@@ -4,8 +4,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import JournalList from '../components/JournalList.astro';
 import { getArtifacts, getJournalPosts } from '../utils/content';
 import heroImage from '../assets/home/hero.jpg';
-import Crown from '../assets/home/crown.svg';
-import Staff from '../assets/home/staff.svg';
 
 const featuredSlugs = ['decide-cv', 'p5r-animator', 'genshin-network'];
 const artifacts = await getArtifacts();
@@ -17,72 +15,23 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
 ---
 
 <BaseLayout>
-  <section class="hero">
-    <div class="hero-text">
-      <Image
-        src={heroImage}
-        alt="William Wang"
-        class="hero-image"
-        widths={[480, 720, 960, 1280]}
-        sizes="(max-width: 640px) 70vw, 26rem"
-        loading="eager"
-        fetchpriority="high"
-      />
-      <div class="title-wrap">
-        <span class="title-measure" aria-hidden="true">WILLIAM WANG</span>
-        <h1
-          class="hero-title"
-          data-title
-          data-stage="0"
-          aria-label="William Wang — Wangwiza"
-        >
-          <span class="token token-name" aria-hidden="true">
-            <span class="letter"><span>W</span></span>
-            <span class="letter"><span>I</span></span>
-            <span class="letter drop"><span>L</span></span>
-            <span class="letter drop"><span>L</span></span>
-            <span class="letter drop"><span>I</span></span>
-            <span class="letter drop"><span>A</span></span>
-            <span class="letter drop"><span>M</span></span>
-            <Staff class="staff" aria-hidden="true" />
-          </span>
-          <span class="space space-before-given" aria-hidden="true"><span>&nbsp;</span></span>
-          <span class="token token-given" aria-hidden="true">
-            <span class="given-stack">
-              <span class="given-col">
-                <span class="pinyin">
-                  <span class="letter"><span>Z</span></span>
-                  <span class="letter drop"><span>I</span></span>
-                </span>
-                <span class="cn">子</span>
-              </span>
-              <span class="letter drop given-space"><span>&nbsp;</span></span>
-              <span class="given-col">
-                <span class="pinyin">
-                  <span class="letter"><span>A</span></span>
-                  <span class="letter drop"><span>N</span></span>
-                  <span class="letter drop"><span>G</span></span>
-                </span>
-                <span class="cn">昂</span>
-              </span>
-            </span>
-            <span class="token-rd" aria-hidden="true"><span>R</span><span>D</span></span>
-          </span>
-          <span class="space space-after-given" aria-hidden="true"><span>&nbsp;</span></span>
-          <span class="token token-surname" aria-hidden="true">
-            <Crown class="crown" aria-hidden="true" />
-            <span class="letter"><span>W</span></span>
-            <span class="letter"><span>A</span></span>
-            <span class="letter"><span>N</span></span>
-            <span class="letter"><span>G</span></span>
-          </span>
-        </h1>
+  <div class="home-layout">
+    <h1 class="visually-hidden">William Wang</h1>
+    <section class="hero">
+      <div class="hero-text">
+        <Image
+          src={heroImage}
+          alt="William Wang"
+          class="hero-image"
+          widths={[480, 720, 960, 1280]}
+          sizes="(max-width: 900px) 60vw, 19rem"
+          loading="eager"
+          fetchpriority="high"
+        />
       </div>
-      <p>honing the craft of computational wizardry.</p>
-    </div>
-  </section>
+    </section>
 
-  <div class="home-sections">
+    <div class="home-sections">
     <section class="bio" aria-labelledby="bio-heading">
       <div class="section-heading">
         <h2 id="bio-heading">about</h2>
@@ -134,350 +83,83 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
         )
       }
     </section>
+    </div>
   </div>
 </BaseLayout>
 
 <style>
-  @font-face {
-    font-family: 'Genshin Impact Drip';
-    src: url('/genshin_impact_drip_font.woff2') format('woff2');
-    font-display: swap;
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .home-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+    align-items: start;
+    align-content: center;
+    align-content: safe center;
+    flex: 1;
+    gap: clamp(2rem, 5vw, 5rem);
+    width: 100%;
+    max-width: 74rem;
+    margin-inline: auto;
+    padding-block: clamp(1.75rem, 5vh, 4rem);
   }
 
   .hero {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 4.5rem;
+    align-self: start;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    min-height: calc(100svh - 6rem);
     text-align: center;
+  }
+
+  .home-sections {
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .hero-text {
     display: grid;
-    grid-template-columns: max-content;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    gap: 1.25rem;
+    gap: 1rem;
+    width: 100%;
     max-width: 100%;
   }
 
   .hero-image {
     display: block;
-    width: min(60vw, 22rem);
+    width: min(100%, 19rem);
     height: auto;
-  }
-
-  .title-wrap {
-    position: relative;
-    display: inline-grid;
-    margin-block: 0.5rem;
-  }
-
-  .title-measure,
-  .hero-title {
-    margin: 0;
-    font-family: 'Genshin Impact Drip', serif;
-    font-size: clamp(2rem, 6vw, 3.5rem);
-    font-weight: 400;
-    line-height: 1.05;
-    white-space: nowrap;
-  }
-
-  .title-measure {
-    visibility: hidden;
-  }
-
-  .hero-title {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    display: flex;
-    align-items: flex-start;
-    width: max-content;
-    transform: translateX(-50%);
-    cursor: pointer;
-  }
-
-  .hero-title.is-playing {
-    cursor: default;
-  }
-
-  .token {
-    display: inline-flex;
-    align-items: baseline;
-  }
-
-  .token-given {
-    position: relative;
-    display: inline-grid;
-    grid-template-columns: 0fr;
-    align-items: start;
-    transition: grid-template-columns 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .token-name,
-  .token-surname {
-    position: relative;
-  }
-
-  .token-rd {
-    position: absolute;
-    top: 0;
-    left: 100%;
-    display: inline-flex;
-    align-items: baseline;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    color: CanvasText;
-    -webkit-text-fill-color: transparent;
-    -webkit-text-stroke: 0.028em currentColor;
-  }
-
-  .crown,
-  .staff {
-    position: absolute;
-    overflow: visible;
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.05px;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .crown :global(path),
-  .staff :global(path) {
-    vector-effect: non-scaling-stroke;
-  }
-
-  .crown {
-    left: -0.60em;
-    bottom: calc(100% + 0.05em);
-    width: 1.15em;
-    height: auto;
-    transform: rotate(-20deg);
-    transform-origin: 50% 100%;
-  }
-
-  .staff {
-    top: calc(100% - 0.16em);
-    left: 2.05em;
-    width: 2.95em;
-    height: auto;
-  }
-
-  .hero-title.is-final:not(.is-collapsing) {
-    animation: title-shift 2.7s ease 0.65s both;
-  }
-
-  @keyframes title-shift {
-    0%,
-    100% {
-      transform: translateX(-50%);
-    }
-    13%,
-    87% {
-      transform: translateX(calc(-50% - 0.75em));
-    }
-  }
-
-  .hero-title.is-final:not(.is-collapsing) .token-rd,
-  .hero-title.is-final:not(.is-collapsing) .crown,
-  .hero-title.is-final:not(.is-collapsing) .staff {
-    visibility: visible;
-    animation: ornament-fade 2.7s ease 0.65s both;
-  }
-
-  @keyframes ornament-fade {
-    0% {
-      opacity: 0;
-    }
-    13% {
-      opacity: 0.50;
-    }
-    87% {
-      opacity: 0.50;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-
-  .hero-title[data-stage='1'] .token-given,
-  .hero-title[data-stage='2'] .token-given,
-  .hero-title[data-stage='3'] .token-given,
-  .hero-title[data-stage='4'] .token-given,
-  .hero-title.is-final .token-given {
-    grid-template-columns: 1fr;
-  }
-
-  .given-stack {
-    position: relative;
-    display: inline-grid;
-    grid-template-columns: auto auto auto;
-    align-items: start;
-    min-width: 0;
-    overflow-x: clip;
-    overflow-y: visible;
-    white-space: nowrap;
-  }
-
-  .given-col {
-    display: inline-grid;
-    align-items: start;
-    justify-items: center;
-    min-width: 0;
-  }
-
-  .given-col > * {
-    grid-area: 1 / 1;
-  }
-
-  .hero-title.is-final .token-surname {
-    order: -2;
-  }
-
-  .hero-title.is-final .space-before-given {
-    order: -1;
-    grid-template-columns: 1fr;
-    transition: none;
-  }
-
-  .letter {
-    display: inline-grid;
-    grid-template-columns: 1fr;
-    transition:
-      grid-template-columns 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.35s ease;
-  }
-
-  .letter > span {
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .hero-title[data-stage='3'] .letter.drop,
-  .hero-title[data-stage='4'] .letter.drop {
-    grid-template-columns: 0fr;
-    opacity: 0;
-  }
-
-  .space {
-    display: inline-grid;
-    grid-template-columns: 1fr;
-    transition: grid-template-columns 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .space > span {
-    min-width: 0;
-    overflow: hidden;
-    white-space: pre;
-  }
-
-  .space-after-given {
-    grid-template-columns: 0fr;
-  }
-
-  .hero-title[data-stage='1'] .space-after-given,
-  .hero-title[data-stage='2'] .space-after-given,
-  .hero-title[data-stage='3'] .space-after-given {
-    grid-template-columns: 1fr;
-  }
-
-  .hero-title.is-resetting .letter,
-  .hero-title.is-resetting .space,
-  .hero-title.is-resetting .token-given,
-  .hero-title.is-resetting .pinyin,
-  .hero-title.is-resetting .cn {
-    transition: none;
-  }
-
-  .hero-title.is-collapsing .given-stack,
-  .hero-title.is-collapsing .given-col,
-  .hero-title.is-collapsing .pinyin {
-    overflow: visible;
-  }
-
-  .hero-title.is-collapsing .given-stack {
-    overflow-x: visible;
-    overflow-y: visible;
-  }
-
-  .hero-title.is-final .space-after-given {
-    grid-template-columns: 0fr;
-    transition: none;
-  }
-
-  .cn {
-    justify-self: center;
-    font-family: var(--font-shippori-mincho), serif;
-    font-size: 0.92em;
-    line-height: 1;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-  }
-
-  .pinyin {
-    display: inline-flex;
-    align-items: baseline;
-    font-size: 0.36em;
-    letter-spacing: 0.02em;
-    opacity: 0;
-    transform: translateY(-1.05em);
-    transform-origin: center bottom;
-    transition:
-      font-size 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.3s ease;
-  }
-
-  .hero-title[data-stage='1'] .cn {
-    opacity: 1;
-  }
-
-  .hero-title[data-stage='1'] .pinyin {
-    opacity: 1;
-  }
-
-  .hero-title[data-stage='2'] .cn {
-    opacity: 0;
-    transition: opacity 0.35s ease 0.18s;
-  }
-
-  .hero-title[data-stage='2'] .pinyin,
-  .hero-title[data-stage='3'] .pinyin,
-  .hero-title[data-stage='4'] .pinyin,
-  .hero-title.is-final .pinyin {
-    font-size: 1em;
-    opacity: 1;
-    transform: none;
-  }
-
-  .hero-title[data-stage='3'] .cn,
-  .hero-title[data-stage='4'] .cn,
-  .hero-title.is-final .cn {
-    display: none;
   }
 
   .hero-text > p {
     margin: 0;
-    width: 0;
-    min-width: 100%;
-    font-size: clamp(1rem, 1.6vw, 1.25rem);
+    width: 100%;
+    max-width: 18rem;
+    font-size: clamp(0.95rem, 1.2vw, 1.1rem);
     line-height: 1.4;
     text-wrap: balance;
   }
 
   .home-sections {
     display: grid;
-    gap: 4.5rem;
+    gap: 3.5rem;
     width: 100%;
-    max-width: 60rem;
-    margin-inline: auto;
-    padding-block: 3rem 5rem;
+    min-width: 0;
   }
 
   .section-heading {
@@ -521,7 +203,7 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
 
   .featured-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
     gap: 1.25rem;
   }
 
@@ -592,286 +274,47 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
     margin-top: 0;
   }
 
-  @media (max-width: 800px) {
-    .featured-grid {
+  @media (max-width: 900px) {
+    .home-layout {
       grid-template-columns: 1fr;
+      gap: 2.5rem;
+      max-width: 48rem;
+      padding-block: clamp(1.25rem, 4vh, 2.5rem);
+    }
+
+    .hero,
+    .home-sections {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    .hero {
+      position: static;
+    }
+
+    .hero-image {
+      width: min(60vw, 18rem);
+    }
+
+    .hero-text > p {
+      max-width: 22rem;
+      font-size: 1.05rem;
     }
 
     .home-sections {
       gap: 3.5rem;
-      padding-block: 2rem 4rem;
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .hero-title.is-final:not(.is-collapsing) {
-      animation: none;
-      transform: translateX(calc(-50% - 0.75em));
-    }
-
-    .hero-title.is-final:not(.is-collapsing) .token-rd,
-    .hero-title.is-final:not(.is-collapsing) .crown,
-    .hero-title.is-final:not(.is-collapsing) .staff {
-      animation: none;
-      opacity: 0.75;
+  @media (min-width: 901px) and (max-height: 650px) {
+    .hero {
+      position: static;
     }
   }
 
-  @media (max-width: 360px) {
-    .title-measure,
-    .hero-title {
-      font-size: 1.75rem;
+  @media (max-width: 800px) {
+    .featured-grid {
+      grid-template-columns: 1fr;
     }
   }
 </style>
-
-<script>
-  type HeroCleanup = () => void;
-
-  const heroWindow = window as typeof window & {
-    __heroCleanup?: HeroCleanup;
-    __heroInit?: () => void;
-  };
-
-  if (!heroWindow.__heroInit) {
-    heroWindow.__heroInit = () => {
-      const title = document.querySelector<HTMLElement>('[data-title]');
-      if (!title || title.dataset.heroReady === 'true') return;
-      title.dataset.heroReady = 'true';
-
-      const tokens = Array.from(title.querySelectorAll<HTMLElement>('.token'));
-      const targetLetters = Array.from(
-        title.querySelectorAll<HTMLElement>('.token-name .letter, .token-surname .letter'),
-      );
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      // Visible hold on the closing title state, in milliseconds.
-      const FINAL_HOLD = 2000;
-      const FINAL_ENTRANCE = 1000; // 650ms token flip + 350ms slide/ornament fade-in
-      const FINAL_EXIT = 350;
-      const FINAL_SETTLE_BUFFER = 100;
-      const STAGE_1_AT = 0;
-      const STAGE_2_AT = STAGE_1_AT + 950;
-      const STAGE_3_AT = STAGE_2_AT + 950;
-      const FLIP_AT = STAGE_3_AT + 900;
-      const COLLAPSE_AT =
-        FLIP_AT + FINAL_ENTRANCE + FINAL_HOLD + FINAL_EXIT + FINAL_SETTLE_BUFFER;
-      let playing = false;
-      let timers: number[] = [];
-      let animations = new Set<Animation>();
-      let generation = 0;
-      let disposed = false;
-      let pendingStart = false;
-
-      function schedule(callback: () => void, delay: number) {
-        const timer = window.setTimeout(() => {
-          if (!disposed) callback();
-        }, delay);
-        timers.push(timer);
-      }
-
-      function clearTimers() {
-        timers.forEach((timer) => clearTimeout(timer));
-        timers = [];
-      }
-
-      function trackAnimation(animation: Animation) {
-        animations.add(animation);
-        const remove = () => animations.delete(animation);
-        animation.finished.then(remove, remove);
-        return animation;
-      }
-
-      function cancelAnimations() {
-        for (const animation of animations) {
-          try {
-            animation.cancel();
-          } catch {}
-        }
-        animations.clear();
-      }
-
-      function finish() {
-        for (const letter of targetLetters) letter.style.transform = '';
-        title.classList.remove('is-resetting', 'is-collapsing', 'is-playing');
-        playing = false;
-        clearTimers();
-      }
-
-      function flipToFinal() {
-        const before = new Map(tokens.map((token) => [token, token.getBoundingClientRect()]));
-        title.dataset.stage = '4';
-        title.classList.add('is-final');
-
-        if (reducedMotion) return;
-
-        for (const token of tokens) {
-          const first = before.get(token)!;
-          const last = token.getBoundingClientRect();
-          const dx = first.left - last.left;
-          const dy = first.top - last.top;
-          if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-          trackAnimation(
-            token.animate(
-              [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
-              { duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-            ),
-          );
-        }
-      }
-
-      function collapseAndExpand() {
-        title.classList.add('is-collapsing');
-        const cycle = generation;
-        const collapsing = Array.from(title.querySelectorAll<HTMLElement>('.letter:not(.drop)'));
-        const bounds = title.getBoundingClientRect();
-        const centerX = bounds.left + bounds.width / 2;
-        const centerY = bounds.top + bounds.height / 2;
-
-        const collapseAnimations = collapsing.map((letter) => {
-          const rect = letter.getBoundingClientRect();
-          const dx = centerX - (rect.left + rect.width / 2);
-          const dy = centerY - (rect.top + rect.height / 2);
-          return trackAnimation(
-            letter.animate(
-              [{ transform: 'translate(0, 0)' }, { transform: `translate(${dx}px, ${dy}px)` }],
-              { duration: 450, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' },
-            ),
-          );
-        });
-
-        Promise.all(collapseAnimations.map((animation) => animation.finished.catch(() => null))).then(
-          () => {
-            if (disposed || cycle !== generation) return;
-            title.classList.add('is-resetting');
-            title.classList.remove('is-final');
-            title.dataset.stage = '0';
-
-            for (const animation of collapseAnimations) animation.cancel();
-
-            const offsets = new Map<HTMLElement, { dx: number; dy: number }>();
-            for (const letter of targetLetters) {
-              const rect = letter.getBoundingClientRect();
-              const dx = centerX - (rect.left + rect.width / 2);
-              const dy = centerY - (rect.top + rect.height / 2);
-              offsets.set(letter, { dx, dy });
-              letter.style.transform = `translate(${dx}px, ${dy}px)`;
-            }
-
-            const expandAnimations = targetLetters.map((letter) => {
-              const { dx, dy } = offsets.get(letter)!;
-              return trackAnimation(
-                letter.animate(
-                  [
-                    { transform: `translate(${dx}px, ${dy}px)` },
-                    { transform: 'translate(0, 0)' },
-                  ],
-                  { duration: 650, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' },
-                ),
-              );
-            });
-
-            Promise.all(expandAnimations.map((animation) => animation.finished.catch(() => null))).then(
-              () => {
-                if (disposed || cycle !== generation) return;
-                for (const letter of targetLetters) letter.style.transform = '';
-                for (const animation of expandAnimations) animation.cancel();
-                finish();
-              },
-            );
-          },
-        );
-      }
-
-      function resetToNameInstant() {
-        for (const letter of targetLetters) letter.style.transform = '';
-        title.classList.add('is-resetting');
-        title.classList.remove('is-final', 'is-collapsing');
-        title.dataset.stage = '0';
-        title.getBoundingClientRect();
-        title.classList.remove('is-resetting');
-      }
-
-      function play() {
-        if (playing || disposed || !title.isConnected || document.hidden) return;
-        playing = true;
-        title.classList.add('is-playing');
-
-        if (reducedMotion) {
-          flipToFinal();
-          schedule(() => {
-            resetToNameInstant();
-            finish();
-          }, 1000);
-          return;
-        }
-
-        schedule(() => {
-          title.dataset.stage = '1';
-        }, STAGE_1_AT);
-        schedule(() => {
-          title.dataset.stage = '2';
-        }, STAGE_2_AT);
-        schedule(() => {
-          title.dataset.stage = '3';
-        }, STAGE_3_AT);
-        schedule(flipToFinal, FLIP_AT);
-        schedule(collapseAndExpand, COLLAPSE_AT);
-      }
-
-      function requestPlay() {
-        if (playing || pendingStart || disposed || !title.isConnected || document.hidden) return;
-        pendingStart = true;
-        const cycle = generation;
-        const fonts = document.fonts;
-        const fontLoad = fonts?.load
-          ? fonts.load('1em "Genshin Impact Drip"').catch(() => {})
-          : Promise.resolve();
-
-        Promise.all([fontLoad, Promise.resolve(fonts?.ready)]).then(() => {
-          if (disposed || cycle !== generation || !title.isConnected) return;
-          requestAnimationFrame(() => {
-            if (disposed || cycle !== generation || !title.isConnected) return;
-            pendingStart = false;
-            play();
-          });
-        });
-      }
-
-      function onVisibilityChange() {
-        if (disposed || !document.hidden) return;
-        const active = playing || timers.length > 0 || pendingStart;
-        if (!active) return;
-        generation++;
-        clearTimers();
-        cancelAnimations();
-        playing = false;
-        pendingStart = false;
-        resetToNameInstant();
-        title.classList.remove('is-playing');
-      }
-
-      title.addEventListener('click', requestPlay);
-      document.addEventListener('visibilitychange', onVisibilityChange);
-
-      heroWindow.__heroCleanup = () => {
-        disposed = true;
-        generation++;
-        clearTimers();
-        cancelAnimations();
-        title.removeEventListener('click', requestPlay);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-      };
-    };
-
-    document.addEventListener('astro:before-swap', () => {
-      heroWindow.__heroCleanup?.();
-      heroWindow.__heroCleanup = undefined;
-    });
-
-    document.addEventListener('astro:page-load', () => {
-      heroWindow.__heroInit?.();
-    });
-  }
-
-  heroWindow.__heroInit();
-</script>
