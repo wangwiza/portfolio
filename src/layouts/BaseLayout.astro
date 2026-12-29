@@ -12,7 +12,7 @@ interface Props {
 }
 
 const { title, description = SITE.description, wide = false } = Astro.props;
-const pageTitle = title ? `${title} | ${SITE.title}` : SITE.title;
+const pageTitle = title ? `${title} | ${SITE.title}` : SITE.homeTitle;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isHome = path === '/';
@@ -108,8 +108,7 @@ const usesMincho = isHome || path === '/origins';
           }
           return DUST_GLYPHS[0];
         };
-        const getContentElements = () =>
-          Array.from(document.querySelectorAll('body > main, body > footer'));
+        const getContentElements = () => Array.from(document.querySelectorAll('body > main'));
 
         const isTransparentColor = (value) =>
           !value ||
@@ -138,10 +137,7 @@ const usesMincho = isHome || path === '/origins';
         const collectDustSources = () => {
           const vw = window.innerWidth;
           const vh = window.innerHeight;
-          const roots = [
-            document.querySelector('body > main'),
-            document.querySelector('body > footer'),
-          ].filter(Boolean);
+          const roots = [document.querySelector('body > main')].filter(Boolean);
           const styleCache = new Map();
           const styleFor = (el) => {
             let style = styleCache.get(el);
@@ -849,7 +845,7 @@ const usesMincho = isHome || path === '/origins';
     </script>
     <title>{pageTitle}</title>
   </head>
-  <body>
+  <body class={isHome ? 'home-page' : undefined}>
     <Header />
     <main class={isHome ? 'home-main' : wide ? 'page-main page-main-wide' : 'page-main'}>
       <slot />
@@ -902,6 +898,24 @@ const usesMincho = isHome || path === '/origins';
     font-family: var(--font-source-sans-3), sans-serif;
   }
 
+  @media (min-width: 901px) and (min-height: 651px) {
+    body.home-page {
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    body.home-page > main {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    body.home-page > header,
+    body.home-page > footer {
+      flex-shrink: 0;
+    }
+  }
+
   h1,
   h2,
   h3,
@@ -952,13 +966,21 @@ const usesMincho = isHome || path === '/origins';
     view-transition-name: site-header;
   }
 
+  body > footer {
+    view-transition-name: site-footer;
+  }
+
   ::view-transition-group(site-header),
   ::view-transition-old(site-header),
-  ::view-transition-new(site-header) {
+  ::view-transition-new(site-header),
+  ::view-transition-group(site-footer),
+  ::view-transition-old(site-footer),
+  ::view-transition-new(site-footer) {
     animation: none !important;
   }
 
-  ::view-transition-old(site-header) {
+  ::view-transition-old(site-header),
+  ::view-transition-old(site-footer) {
     display: none;
   }
 
@@ -1058,7 +1080,8 @@ const usesMincho = isHome || path === '/origins';
     animation: none;
   }
 
-  :root[data-theme-transition] body > header {
+  :root[data-theme-transition] body > header,
+  :root[data-theme-transition] body > footer {
     view-transition-name: none;
   }
 

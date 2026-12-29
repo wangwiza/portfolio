@@ -21,6 +21,17 @@ function assertArtifactContentLength(artifacts: CollectionEntry<'artifacts'>[]):
   );
 }
 
+export function getArtifactOverview(artifact: CollectionEntry<'artifacts'>): string {
+  const body = artifact.body ?? '';
+  const heading = /^##\s+overview\s*$/m.exec(body);
+  if (!heading) return '';
+  const rest = body.slice(heading.index + heading[0].length);
+  const nextHeading = /^##\s+/m.exec(rest);
+  const section = (nextHeading ? rest.slice(0, nextHeading.index) : rest).trim();
+  const firstParagraph = section.split(/\n\s*\n/)[0]?.trim() ?? '';
+  return firstParagraph.replace(/[*_`]/g, '').replace(/\s+/g, ' ');
+}
+
 export async function getJournalPosts(): Promise<CollectionEntry<'journal'>[]> {
   const posts = await getCollection('journal', isPublished);
   return posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());

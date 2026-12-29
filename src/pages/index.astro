@@ -1,12 +1,76 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import JournalList from '../components/JournalList.astro';
-import { getArtifacts, getJournalPosts } from '../utils/content';
+import { getArtifactOverview, getArtifacts, getJournalPosts } from '../utils/content';
+import { formatYearRange } from '../utils/date';
+import { SITE } from '../consts';
 import heroImage from '../assets/home/hero.jpg';
+import bandImage from '../assets/about/patreon-band.jpg';
+import jazzImage from '../assets/about/sometime-jazz.jpg';
+import sevImage from '../assets/about/sev2-sev1.jpg';
+import reviewImage from '../assets/about/me-when-no-review.jpg';
+
+const withAboutPreview = async (item: { src: typeof bandImage; alt: string; caption: string }) => {
+  const preview = await getImage({
+    src: item.src,
+    width: 960,
+    format: 'webp',
+  });
+  return { ...item, previewSrc: preview.src };
+};
+
+const aboutMedia = {
+  musician: await Promise.all(
+    [
+      {
+        src: bandImage,
+        alt: 'William at the keyboard with a band in a rehearsal room',
+        caption: 'playing keys with the band',
+      },
+      {
+        src: jazzImage,
+        alt: 'William smiling at a jazz club',
+        caption: 'at the SOMETIME jazz club',
+      },
+    ].map(withAboutPreview),
+  ),
+  artist: await Promise.all(
+    [
+      {
+        src: sevImage,
+        alt: 'Whiteboard drawing of two faces labeled SEV 2 and SEV 1',
+        caption: 'drawing my on-call co-workers',
+      },
+      {
+        src: reviewImage,
+        alt: 'Whiteboard drawing of a wide-eyed cartoon face titled ME WHEN NO REVIEW',
+        caption: 'me when no PR review',
+      },
+    ].map(withAboutPreview),
+  ),
+};
 
 const artifacts = await getArtifacts();
-const featuredArtifacts = artifacts.filter((artifact) => artifact.data.featured);
+const artifactPriority = (artifact: (typeof artifacts)[number]) =>
+  artifact.data.category === 'personal' ? artifact.data.priority : 0;
+const selectedWork = artifacts
+.filter((artifact) => artifact.data.featured)
+.sort((a, b) => artifactPriority(b) - artifactPriority(a))
+.map((artifact) => {
+  const startYear = artifact.data.startDate.getUTCFullYear();
+  const endYear = artifact.data.endDate.getUTCFullYear();
+  return {
+    id: artifact.id,
+    title: artifact.data.title,
+    overview: getArtifactOverview(artifact),
+    sector: artifact.data.sector,
+    year:
+    startYear === endYear
+      ? String(startYear)
+      : formatYearRange(artifact.data.startDate, artifact.data.endDate),
+  };
+});
 const recentPosts = (await getJournalPosts()).slice(0, 3);
 ---
 
@@ -20,7 +84,7 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
           alt="William Wang"
           class="hero-image"
           widths={[480, 720, 960, 1280]}
-          sizes="(max-width: 900px) 60vw, 19rem"
+          sizes="(max-width: 900px) 60vw, 34rem"
           loading="eager"
           fetchpriority="high"
         />
@@ -28,259 +92,840 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
     </section>
 
     <div class="home-sections">
-    <section class="bio" aria-labelledby="bio-heading">
-      <div class="section-heading">
-        <h2 id="bio-heading">about</h2>
-        <a href="/origins">more about me &rarr;</a>
-      </div>
-      <p>
-        I'm an engineer, a musician, and an artist. I've worked on notification systems at Patreon and Amazon Ring, helping deliver push/email/feed notifications to millions of people (which is odd for someone who doesn't turn on notifications).
-      </p>
-    </section>
+      <section class="bio" aria-labelledby="bio-heading">
+        <div class="section-heading">
+          <h2 id="bio-heading">about</h2>
+          <a href="/origins">more about me &rarr;</a>
+        </div>
+        <p>
+          Hello, I'm Will. I'm an <a class="about-term" href="/artifacts">engineer</a>, a <button type="button" class="about-term" data-about-trigger="musician" aria-expanded="false" aria-controls="about-media-musician">musician</button>, and an <button type="button" class="about-term" data-about-trigger="artist" aria-expanded="false" aria-controls="about-media-artist">artist</button>. Recently, I've worked on large-scale notification systems at Patreon and Amazon, helping deliver push/email/feed notifications to millions of users worldwide. Previously, I've also worked in MLOps at Desjardins, training, deploying, and monitoring models that save millions of dollars each year.
+        </p>
+        <p>
+          Continuously honing my craft in computational wizardry, I strive to show the world who I am and what I care about through the things I build.
+        </p>
+        <p>
+          I'm looking for a new grad SWE role. If you're hiring:
+        </p>
+        <a class="hire-cta" href={`mailto:${SITE.email}`}>
+          <span>email me 🐦‍⬛</span>
+          <span class="hire-cta-arrow" aria-hidden="true">&rarr;</span>
+          <span class="visually-hidden"> at {SITE.email}</span>
+        </a>
 
-    {
-      featuredArtifacts.length > 0 && (
-        <section class="featured" aria-labelledby="featured-heading">
-          <div class="section-heading">
-            <h2 id="featured-heading">featured artifacts</h2>
-            <a href="/artifacts">all artifacts &rarr;</a>
-          </div>
-          <div class="featured-grid">
-            {featuredArtifacts.map((artifact) => (
-              <article class="featured-card">
-                <h3>
-                  <a href={`/artifacts/${artifact.id}`}>{artifact.data.title}</a>
-                </h3>
-                <p class="featured-sector">{artifact.data.sector}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-      )
-    }
+        <div
+          class="about-media"
+          id="about-media-musician"
+          data-about-panel="musician"
+          role="group"
+          aria-label="Musician photos"
+        >
+          {aboutMedia.musician.map((item) => (
+          <figure class="about-media-item">
+            <img data-preview-src={item.previewSrc} alt={item.alt} decoding="async" />
+            <figcaption>{item.caption}</figcaption>
+          </figure>
+          ))}
+        </div>
+        <div
+          class="about-media"
+          id="about-media-artist"
+          data-about-panel="artist"
+          role="group"
+          aria-label="Artist drawings"
+        >
+          {aboutMedia.artist.map((item) => (
+          <figure class="about-media-item">
+            <img data-preview-src={item.previewSrc} alt={item.alt} decoding="async" />
+            <figcaption>{item.caption}</figcaption>
+          </figure>
+          ))}
+        </div>
 
-    <section class="recent" aria-labelledby="recent-heading">
-      <div class="section-heading">
-        <h2 id="recent-heading">recent journal</h2>
-        <a href="/journal">all entries &rarr;</a>
-      </div>
+      </section>
+
       {
-        recentPosts.length === 0 ? (
-          <p>No entries yet.</p>
-        ) : (
-          <JournalList posts={recentPosts} headingLevel={3} />
-        )
+      selectedWork.length > 0 && (
+      <section class="selected" aria-labelledby="selected-heading">
+        <div class="section-heading">
+          <h2 id="selected-heading">selected work</h2>
+          <a href="/artifacts">all artifacts &rarr;</a>
+        </div>
+        <ol class="work-list">
+          {selectedWork.map((work, index) => (
+          <li class="work-item">
+            <a
+              class="work-row"
+              href={`/artifacts/${work.id}`}
+              aria-describedby={work.overview ? `work-preview-${work.id}` : undefined}
+            >
+              <span class="work-index">{String(index + 1).padStart(2, '0')}</span>
+              <span class="work-title">{work.title}</span>
+              <span class="work-meta">
+                {work.sector} · {work.year}
+              </span>
+            </a>
+            {work.overview && (
+            <span class="work-preview" id={`work-preview-${work.id}`} role="tooltip">
+              {work.overview}
+            </span>
+            )}
+          </li>
+          ))}
+        </ol>
+      </section>
+      )
       }
-    </section>
+
+      <section class="recent" aria-labelledby="recent-heading">
+        <div class="section-heading">
+          <h2 id="recent-heading">recent journal</h2>
+          <a href="/journal">all entries &rarr;</a>
+        </div>
+        {
+        recentPosts.length === 0 ? (
+        <p>No entries yet.</p>
+        ) : (
+        <JournalList posts={recentPosts} headingLevel={3} />
+        )
+        }
+      </section>
     </div>
   </div>
 </BaseLayout>
 
+<script>
+type AboutMediaWindow = Window & { __aboutMediaBound?: boolean };
+const aboutWindow = window as AboutMediaWindow;
+
+if (!aboutWindow.__aboutMediaBound) {
+  aboutWindow.__aboutMediaBound = true;
+
+  let openGroup: string | null = null;
+  let pinnedGroup: string | null = null;
+  let hideTimer = 0;
+
+  const allTriggers = () =>
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[data-about-trigger]'));
+  const triggerFor = (group: string) =>
+    document.querySelector<HTMLButtonElement>(`[data-about-trigger="${group}"]`);
+  const panelFor = (group: string) =>
+    document.querySelector<HTMLElement>(`[data-about-panel="${group}"]`);
+
+  const clearHideTimer = () => {
+    if (hideTimer) {
+      window.clearTimeout(hideTimer);
+      hideTimer = 0;
+    }
+  };
+
+  const positionPanel = (panel: HTMLElement, trigger: HTMLElement) => {
+    const margin = 16;
+    const gap = 10;
+    const rect = trigger.getBoundingClientRect();
+    const panelWidth = panel.offsetWidth;
+    const panelHeight = panel.offsetHeight;
+    let left = rect.left + rect.width / 2 - panelWidth / 2;
+    left = Math.max(margin, Math.min(left, window.innerWidth - panelWidth - margin));
+    let top = rect.bottom + gap;
+    if (top + panelHeight > window.innerHeight - margin) {
+      const above = rect.top - gap - panelHeight;
+      top =
+        above >= margin
+          ? above
+          : Math.max(margin, Math.min(top, window.innerHeight - panelHeight - margin));
+    }
+    panel.style.left = `${Math.round(left)}px`;
+    panel.style.top = `${Math.round(top)}px`;
+  };
+
+  const closePanels = () => {
+    clearHideTimer();
+    for (const panel of document.querySelectorAll<HTMLElement>('[data-about-panel]')) {
+      panel.classList.remove('is-open');
+    }
+    for (const trigger of allTriggers()) {
+      trigger.setAttribute('aria-expanded', 'false');
+    }
+    openGroup = null;
+    pinnedGroup = null;
+  };
+
+  const showGroup = (group: string) => {
+    const trigger = triggerFor(group);
+    const panel = panelFor(group);
+    if (!trigger || !panel) return;
+    clearHideTimer();
+    if (openGroup && openGroup !== group) {
+      panelFor(openGroup)?.classList.remove('is-open');
+      triggerFor(openGroup)?.setAttribute('aria-expanded', 'false');
+    }
+    for (const img of panel.querySelectorAll<HTMLImageElement>('img[data-preview-src]')) {
+      if (!img.getAttribute('src')) {
+        img.src = img.dataset.previewSrc ?? '';
+      }
+    }
+    panel.classList.add('is-open');
+    trigger.setAttribute('aria-expanded', 'true');
+    openGroup = group;
+    positionPanel(panel, trigger);
+  };
+
+  const scheduleHide = (group: string) => {
+    clearHideTimer();
+    hideTimer = window.setTimeout(() => {
+      hideTimer = 0;
+      if (openGroup === group && pinnedGroup !== group) closePanels();
+    }, 100);
+  };
+
+  const triggerFrom = (target: EventTarget | null) =>
+      target instanceof Element
+    ? target.closest<HTMLButtonElement>('[data-about-trigger]')
+    : null;
+
+  document.addEventListener(
+    'pointerover',
+    (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const trigger = triggerFrom(event.target);
+      const group = trigger?.dataset.aboutTrigger;
+      if (!group) return;
+      if (pinnedGroup && pinnedGroup !== group) pinnedGroup = null;
+      showGroup(group);
+    },
+    { passive: true },
+  );
+
+  document.addEventListener('pointerout', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const trigger = triggerFrom(event.target);
+    if (!trigger) return;
+    const related = event.relatedTarget;
+    if (related instanceof Node && trigger.contains(related)) return;
+    const group = trigger.dataset.aboutTrigger;
+    if (!group || pinnedGroup === group) return;
+    if (openGroup === group) scheduleHide(group);
+  });
+
+  document.addEventListener('focusin', (event) => {
+    const trigger = triggerFrom(event.target);
+    const group = trigger?.dataset.aboutTrigger;
+    if (!group) return;
+    if (pinnedGroup && pinnedGroup !== group) pinnedGroup = null;
+    showGroup(group);
+  });
+
+  document.addEventListener('focusout', (event) => {
+    const trigger = triggerFrom(event.target);
+    const group = trigger?.dataset.aboutTrigger;
+    if (!group || pinnedGroup === group) return;
+    if (openGroup === group) scheduleHide(group);
+  });
+
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const trigger = triggerFrom(target);
+    if (trigger) {
+      const group = trigger.dataset.aboutTrigger;
+      if (!group) return;
+      if (pinnedGroup === group) {
+        closePanels();
+      } else {
+        pinnedGroup = group;
+        showGroup(group);
+      }
+      return;
+    }
+    if (target.closest('[data-about-panel]')) return;
+    if (openGroup) closePanels();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && openGroup) closePanels();
+  });
+
+  const refreshActivePanel = () => {
+    if (!openGroup) return;
+    const trigger = triggerFor(openGroup);
+    const panel = panelFor(openGroup);
+    if (!trigger || !panel) return;
+    const rect = trigger.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      closePanels();
+      return;
+    }
+    positionPanel(panel, trigger);
+  };
+
+  document.addEventListener('scroll', refreshActivePanel, { passive: true });
+  window.addEventListener('resize', refreshActivePanel, { passive: true });
+  document.addEventListener('astro:before-swap', closePanels);
+
+  const heroAspect = 2 / 3;
+  let heroResizeObserver: ResizeObserver | undefined;
+
+  const syncHeroSize = () => {
+    const layout = document.querySelector<HTMLElement>('.home-layout');
+    const sections = document.querySelector<HTMLElement>('.home-sections');
+    if (
+      !layout ||
+      !sections ||
+      !window.matchMedia('(min-width: 901px) and (min-height: 651px)').matches
+    ) {
+      layout?.style.removeProperty('--hero-width');
+      return;
+    }
+    layout.style.setProperty(
+      '--hero-width',
+      `${Math.round(sections.clientHeight * heroAspect)}px`,
+    );
+  };
+
+  const bindHeroSize = () => {
+    heroResizeObserver?.disconnect();
+    heroResizeObserver = undefined;
+    syncHeroSize();
+    const sections = document.querySelector<HTMLElement>('.home-sections');
+    if (!sections || typeof ResizeObserver === 'undefined') return;
+    heroResizeObserver = new ResizeObserver(syncHeroSize);
+    heroResizeObserver.observe(sections);
+  };
+
+  document.addEventListener('astro:page-load', bindHeroSize);
+  bindHeroSize();
+
+  const isHomeShellActive = () =>
+    document.body.classList.contains('home-page') &&
+    window.matchMedia('(min-width: 901px) and (min-height: 651px)').matches;
+
+  const forwardHomeWheel = (event: WheelEvent) => {
+    if (event.ctrlKey || event.deltaY === 0 || !isHomeShellActive()) return;
+    const sections = document.querySelector<HTMLElement>('.home-sections');
+    if (!sections || sections.scrollHeight <= sections.clientHeight) return;
+    if (event.target instanceof Element && event.target.closest('.home-sections')) return;
+
+    let delta = event.deltaY;
+    if (event.deltaMode === 1) delta *= 16;
+    else if (event.deltaMode === 2) delta *= sections.clientHeight;
+
+    sections.scrollTop += delta;
+    event.preventDefault();
+  };
+
+  const forwardHomeKeys = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!isHomeShellActive()) return;
+    const sections = document.querySelector<HTMLElement>('.home-sections');
+    if (!sections || sections.scrollHeight <= sections.clientHeight) return;
+
+    const active = document.activeElement;
+    if (
+      active instanceof Element &&
+      active.closest(
+        'a, button, input, textarea, select, summary, [contenteditable], [role="button"], .home-sections',
+      )
+    ) {
+      return;
+    }
+
+    let delta = 0;
+    switch (event.key) {
+      case 'PageDown':
+      case ' ':
+      case 'Spacebar':
+        delta = sections.clientHeight * 0.85;
+        break;
+      case 'PageUp':
+        delta = -sections.clientHeight * 0.85;
+        break;
+      case 'ArrowDown':
+        delta = 48;
+        break;
+      case 'ArrowUp':
+        delta = -48;
+        break;
+      case 'Home':
+        sections.scrollTop = 0;
+        event.preventDefault();
+        return;
+      case 'End':
+        sections.scrollTop = sections.scrollHeight;
+        event.preventDefault();
+        return;
+      default:
+        return;
+    }
+
+    sections.scrollTop += delta;
+    event.preventDefault();
+  };
+
+  document.addEventListener('wheel', forwardHomeWheel, { passive: false });
+  document.addEventListener('keydown', forwardHomeKeys);
+}
+</script>
+
 <style>
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+  align-items: start;
+  align-content: center;
+  align-content: safe center;
+  flex: 1;
+  gap: clamp(2rem, 5vw, 5rem);
+  width: 100%;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding-block: clamp(1.75rem, 5vh, 4rem);
+}
+
+.hero {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 4.5rem;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.home-sections {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.hero-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+.hero-image {
+  display: block;
+  width: min(100%, 19rem);
+  height: auto;
+}
+
+.home-sections {
+  display: grid;
+  gap: 3.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 901px) and (min-height: 651px) {
+  .home-layout {
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--hero-width, 19rem));
+    grid-template-rows: minmax(0, 1fr);
   }
 
-  .home-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
-    align-items: start;
-    align-content: center;
+  .home-sections {
+    align-self: stretch;
     align-content: safe center;
-    flex: 1;
-    gap: clamp(2rem, 5vw, 5rem);
-    width: 100%;
-    max-width: 74rem;
-    margin-inline: auto;
-    padding-block: clamp(1.75rem, 5vh, 4rem);
+    min-height: 0;
+    margin-inline: -0.35rem;
+    padding-inline: 0.35rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, CanvasText 28%, transparent) transparent;
   }
 
   .hero {
-    grid-column: 2;
-    grid-row: 1;
-    position: sticky;
-    top: 4.5rem;
-    align-self: center;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-  }
-
-  .home-sections {
-    grid-column: 1;
-    grid-row: 1;
+    position: static;
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
   }
 
   .hero-text {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 1rem;
-    width: 100%;
-    max-width: 100%;
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .hero-image {
-    display: block;
-    width: min(100%, 19rem);
-    height: auto;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+}
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.section-heading a {
+  flex-shrink: 0;
+  color: color-mix(in srgb, CanvasText 65%, transparent);
+  font-size: 0.9rem;
+  text-decoration: none;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
+.section-heading a:hover,
+.section-heading a:focus-visible {
+  color: CanvasText;
+  text-decoration: underline;
+}
+
+.bio p {
+  max-width: 48rem;
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.bio p + p {
+  margin-top: 1rem;
+}
+
+.bio .hire-note {
+  margin-top: 2rem;
+  color: color-mix(in srgb, CanvasText 70%, transparent);
+  font-size: 0.9rem;
+}
+
+.hire-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 48rem;
+  margin-top: 0.65rem;
+  padding: clamp(1.35rem, 3.5vw, 2.4rem) clamp(1.15rem, 3vw, 2rem);
+  border: 2px solid CanvasText;
+  color: inherit;
+  font-family: var(--font-source-serif-4), serif;
+  font-size: clamp(2.4rem, 6vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.hire-cta:hover,
+.hire-cta:focus-visible {
+  background: CanvasText;
+  color: Canvas;
+}
+
+.hire-cta:focus-visible {
+  outline: 2px solid CanvasText;
+  outline-offset: 4px;
+}
+
+.hire-cta-arrow {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.hire-cta:hover .hire-cta-arrow,
+.hire-cta:focus-visible .hire-cta-arrow {
+  transform: translateX(0.35rem);
+}
+
+.about-term {
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, CanvasText 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    text-decoration-color 0.15s ease;
+}
+
+button.about-term {
+  display: inline;
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: inherit;
+}
+
+.about-term:hover,
+.about-term:focus-visible,
+.about-term[aria-expanded='true'] {
+  color: CanvasText;
+  text-decoration-color: currentColor;
+}
+
+.about-term:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.about-media {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  box-sizing: border-box;
+  width: min(44rem, calc(100vw - 2rem));
+  padding: 0.55rem;
+  border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+  background: Canvas;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    visibility 0s linear 0.16s;
+}
+
+.about-media.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.16s ease,
+    visibility 0s linear 0s;
+}
+
+.about-media-item {
+  margin: 0;
+  min-width: 0;
+}
+
+.about-media-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: color-mix(in srgb, CanvasText 5%, Canvas);
+}
+
+.about-media[data-about-panel='musician'] .about-media-item:first-child img {
+  object-position: 30% center;
+}
+
+.about-media-item figcaption {
+  margin-top: 0.3rem;
+  color: color-mix(in srgb, CanvasText 65%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-media,
+  .about-term,
+  .hire-cta,
+  .hire-cta-arrow,
+  .work-row,
+  .work-index,
+  .work-preview {
+    transition: none;
+  }
+}
+
+.work-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-item {
+  position: relative;
+}
+
+.work-list li + li {
+  border-top: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+}
+
+.work-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  margin-inline: -0.5rem;
+  padding: 0.75rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.work-row:hover {
+  background: color-mix(in srgb, CanvasText 4%, transparent);
+}
+
+.work-row:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.work-index {
+  color: color-mix(in srgb, CanvasText 45%, transparent);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.15s ease;
+}
+
+.work-row:hover .work-index,
+.work-row:focus-visible .work-index {
+  color: CanvasText;
+}
+
+.work-title {
+  font-family: var(--font-source-serif-4), serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-underline-offset: 0.2em;
+}
+
+.work-row:hover .work-title,
+.work-row:focus-visible .work-title {
+  text-decoration: underline;
+}
+
+.work-meta {
+  color: color-mix(in srgb, CanvasText 65%, transparent);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.work-preview {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0.5rem;
+  z-index: 30;
+  display: -webkit-box;
+  width: min(21rem, 80vw);
+  max-width: calc(100vw - 2rem);
+  overflow: hidden;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+  background: Canvas;
+  color: color-mix(in srgb, CanvasText 78%, transparent);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.work-list li:last-child .work-preview {
+  top: auto;
+  bottom: calc(100% + 0.35rem);
+}
+
+.work-item:hover .work-preview,
+.work-item:focus-within .work-preview {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .work-preview {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .work-row {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    row-gap: 0.3rem;
+    align-items: start;
+  }
+
+  .work-meta {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+.recent > p {
+  margin: 0;
+}
+
+.recent :global(.journal-list) {
+  margin-top: 0;
+}
+
+@media (max-width: 900px) {
+  .home-layout {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    max-width: 48rem;
+    padding-block: clamp(1.25rem, 4vh, 2.5rem);
+  }
+
+  .hero,
+  .home-sections {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .hero {
+    position: static;
+  }
+
+  .hero-image {
+    width: min(60vw, 18rem);
   }
 
   .home-sections {
-    display: grid;
     gap: 3.5rem;
-    width: 100%;
-    min-width: 0;
   }
+}
 
-  .section-heading {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+@media (min-width: 901px) and (max-height: 650px) {
+  .hero {
+    position: static;
   }
-
-  .section-heading h2 {
-    margin: 0;
-    font-size: 1.35rem;
-    line-height: 1.2;
-  }
-
-  .section-heading a {
-    flex-shrink: 0;
-    color: color-mix(in srgb, CanvasText 65%, transparent);
-    font-size: 0.9rem;
-    text-decoration: none;
-    text-underline-offset: 0.2em;
-    white-space: nowrap;
-  }
-
-  .section-heading a:hover,
-  .section-heading a:focus-visible {
-    color: CanvasText;
-    text-decoration: underline;
-  }
-
-  .bio p {
-    max-width: 48rem;
-    margin: 0;
-    font-size: 1.05rem;
-    line-height: 1.6;
-    text-wrap: pretty;
-  }
-
-  .featured-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: 1.25rem;
-  }
-
-  .featured-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-    padding: 1.25rem;
-    border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
-    background: color-mix(in srgb, CanvasText 2.5%, Canvas);
-    transition: border-color 0.2s ease;
-  }
-
-  .featured-card:hover {
-    border-color: color-mix(in srgb, CanvasText 40%, transparent);
-  }
-
-  .featured-card h3 {
-    margin: 0;
-    font-size: 1.15rem;
-    line-height: 1.3;
-  }
-
-  .featured-card h3 a {
-    color: CanvasText;
-    text-decoration: none;
-    text-underline-offset: 0.2em;
-  }
-
-  .featured-card h3 a:hover,
-  .featured-card h3 a:focus-visible {
-    text-decoration: underline;
-  }
-
-  .featured-card h3 a:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 4px;
-  }
-
-  .featured-card > p {
-    margin: 0;
-    color: color-mix(in srgb, CanvasText 78%, transparent);
-    line-height: 1.5;
-    text-wrap: pretty;
-  }
-
-  .featured-sector {
-    margin: auto 0 0;
-    padding-top: 0.4rem;
-    font-size: 0.78rem;
-    color: color-mix(in srgb, CanvasText 65%, transparent);
-  }
-
-  .recent > p {
-    margin: 0;
-  }
-
-  .recent :global(.journal-list) {
-    margin-top: 0;
-  }
-
-  @media (max-width: 900px) {
-    .home-layout {
-      grid-template-columns: 1fr;
-      gap: 2.5rem;
-      max-width: 48rem;
-      padding-block: clamp(1.25rem, 4vh, 2.5rem);
-    }
-
-    .hero,
-    .home-sections {
-      grid-column: 1;
-      grid-row: auto;
-    }
-
-    .hero {
-      position: static;
-    }
-
-    .hero-image {
-      width: min(60vw, 18rem);
-    }
-
-    .home-sections {
-      gap: 3.5rem;
-    }
-  }
-
-  @media (min-width: 901px) and (max-height: 650px) {
-    .hero {
-      position: static;
-    }
-  }
-
-  @media (max-width: 800px) {
-    .featured-grid {
-      grid-template-columns: 1fr;
-    }
-  }
+}
 </style>

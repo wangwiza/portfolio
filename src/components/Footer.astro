@@ -14,7 +14,12 @@ const mottoWords = [
 ];
 ---
 
-<footer>
+<footer transition:persist="site-footer">
+  <ul>
+    <li><a href={SITE.github} target="_blank" rel="noopener noreferrer">github</a></li>
+    <li><a href={SITE.linkedin} target="_blank" rel="noopener noreferrer">linkedin</a></li>
+    <li><a href={`mailto:${SITE.email}`}>email</a></li>
+  </ul>
   <QuoteMotto
     words={mottoWords}
     sourceLang="la"
@@ -23,21 +28,31 @@ const mottoWords = [
     class="motto"
     motto
   />
-  <ul>
-    <li><a href={SITE.github} target="_blank" rel="noopener noreferrer">github</a></li>
-    <li><a href={SITE.linkedin} target="_blank" rel="noopener noreferrer">linkedin</a></li>
-    <li><a href={`mailto:${SITE.email}`}>email</a></li>
-  </ul>
 </footer>
 
 <style>
   footer {
     display: flex;
+    flex-shrink: 0;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 1rem;
     padding-block: 1rem;
+  }
+
+  @media (min-width: 901px) {
+    footer {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      background: Canvas;
+    }
+  }
+
+  footer :global(.motto) {
+    margin-left: auto;
+    text-align: right;
   }
 
   footer ul {
