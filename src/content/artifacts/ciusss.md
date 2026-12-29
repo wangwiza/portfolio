@@ -1,5 +1,5 @@
 ---
-title: "CIUSSS du Nord-de-l'Île-de-Montréal"
+title: "CIUSSS NIM"
 category: professional
 sector: Healthcare
 position: Software Engineer Intern
