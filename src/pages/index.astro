@@ -98,16 +98,19 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
           <a href="/origins">more about me &rarr;</a>
         </div>
         <p>
-          Hello, I'm Will. I'm an <a class="about-term" href="/artifacts">engineer</a>, a <button type="button" class="about-term" data-about-trigger="musician" aria-expanded="false" aria-controls="about-media-musician">musician</button>, and an <button type="button" class="about-term" data-about-trigger="artist" aria-expanded="false" aria-controls="about-media-artist">artist</button>. Recently, I've worked on large-scale notification systems at Patreon and Amazon, helping deliver push/email/feed notifications to millions of users worldwide. Previously, I've also worked in MLOps at Desjardins, training, deploying, and monitoring models that save millions of dollars each year.
+          Hello, I'm Will. I'm an <a class="about-term" href="/artifacts">engineer</a>, a <button type="button" class="about-term" data-about-trigger="musician" aria-expanded="false" aria-controls="about-media-musician">musician</button>, and an <button type="button" class="about-term" data-about-trigger="artist" aria-expanded="false" aria-controls="about-media-artist">artist</button> based in Montréal. 
+        </p>
+        <p>
+          Recently, I've worked on large-scale notification systems at Patreon and Amazon, helping deliver push/email/feed notifications to millions of users worldwide. Previously, I've also worked in MLOps at Desjardins, training, deploying, and monitoring models that save millions of dollars each year.
         </p>
         <p>
           Continuously honing my craft in computational wizardry, I strive to show the world who I am and what I care about through the things I build.
         </p>
         <p>
-          I'm looking for a new grad SWE role. If you're hiring:
+          I'm looking for a new grad SWE role. Open to relocating. If you're hiring:
         </p>
         <a class="hire-cta" href={`mailto:${SITE.email}`}>
-          <span>email me 🐦‍⬛</span>
+          <span>email me</span>
           <span class="hire-cta-arrow" aria-hidden="true">&rarr;</span>
           <span class="visually-hidden"> at {SITE.email}</span>
         </a>
@@ -370,8 +373,8 @@ if (!aboutWindow.__aboutMediaBound) {
     const sections = document.querySelector<HTMLElement>('.home-sections');
     if (
       !layout ||
-      !sections ||
-      !window.matchMedia('(min-width: 901px) and (min-height: 651px)').matches
+        !sections ||
+        !window.matchMedia('(min-width: 901px) and (min-height: 651px)').matches
     ) {
       layout?.style.removeProperty('--hero-width');
       return;
@@ -397,7 +400,7 @@ if (!aboutWindow.__aboutMediaBound) {
 
   const isHomeShellActive = () =>
     document.body.classList.contains('home-page') &&
-    window.matchMedia('(min-width: 901px) and (min-height: 651px)').matches;
+      window.matchMedia('(min-width: 901px) and (min-height: 651px)').matches;
 
   const forwardHomeWheel = (event: WheelEvent) => {
     if (event.ctrlKey || event.deltaY === 0 || !isHomeShellActive()) return;
@@ -407,7 +410,7 @@ if (!aboutWindow.__aboutMediaBound) {
 
     let delta = event.deltaY;
     if (event.deltaMode === 1) delta *= 16;
-    else if (event.deltaMode === 2) delta *= sections.clientHeight;
+      else if (event.deltaMode === 2) delta *= sections.clientHeight;
 
     sections.scrollTop += delta;
     event.preventDefault();
@@ -422,9 +425,9 @@ if (!aboutWindow.__aboutMediaBound) {
     const active = document.activeElement;
     if (
       active instanceof Element &&
-      active.closest(
-        'a, button, input, textarea, select, summary, [contenteditable], [role="button"], .home-sections',
-      )
+        active.closest(
+          'a, button, input, textarea, select, summary, [contenteditable], [role="button"], .home-sections',
+        )
     ) {
       return;
     }
