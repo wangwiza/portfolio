@@ -11,7 +11,7 @@ Software Engineer Intern at CIUSSS du Nord-de-l'Île-de-Montréal from May to Au
 
 ## overview
 
-Worked on healthcare data automation and legacy system modernization. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Worked on healthcare data automation and legacy system modernization.
 
 ## highlights
 
@@ -21,7 +21,6 @@ Worked on healthcare data automation and legacy system modernization. Lorem ipsu
 ## details
 
 - **Role:** Software Engineer Intern
-- **Team:** Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 - **Location:** Montréal, QC
 - **Dates:** May 2023 – August 2023
 - **Stack:** Python, MSSQL, SOAP APIs, FoxPro

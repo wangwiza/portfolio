@@ -14,8 +14,6 @@ urlLabel: Program page
 
 DECIDE-CV is a Type 2 diabetes machine learning pipeline built with Databricks, PyTorch, MLflow, BigQuery, and GitHub Actions.
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse potenti. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
-
 ## highlights
 
 - Accelerated 200+ GB of wearable/EHR ingestion by 3x via PySpark JDBC partitioning for parallel reads.
@@ -23,8 +21,5 @@ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse potenti. Se
 
 ## details
 
-- **Role:** Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-- **Team:** Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-- **Location:** Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 - **Dates:** January 2026 – April 2026
 - **Stack:** Databricks, PySpark, PyTorch, MLflow, BigQuery, GitHub Actions

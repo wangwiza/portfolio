@@ -1,8 +1,27 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArtifactDetail from '../../components/ArtifactDetail.astro';
+import QuoteMotto from '../../components/QuoteMotto.astro';
+import tennaSheet from '../../assets/tenna-approach-sheet.png';
 import { getArtifacts } from '../../utils/content';
 import { formatYearRange } from '../../utils/date';
+
+const abyssQuoteWords = [
+  { source: 'Und', target: 'And' },
+  { source: 'wenn', target: 'if' },
+  { source: 'du', target: 'you' },
+  { source: 'lange', target: 'gaze' },
+  { source: 'in', target: 'long' },
+  { source: 'einen', target: 'into' },
+  { source: 'Abgrund', target: 'an' },
+  { source: 'blickst,', target: 'Abyss,' },
+  { source: 'blickt', target: 'the' },
+  { source: 'der', target: 'Abyss' },
+  { source: 'Abgrund', target: 'also' },
+  { source: 'auch', target: 'gazes' },
+  { source: 'in dich', target: 'into' },
+  { source: 'hinein.', target: 'you.' },
+];
 
 const artifacts = await getArtifacts();
 const personal = artifacts
@@ -34,20 +53,18 @@ const workEntries = professional.map((artifact) => ({
 }));
 
 const allEntries = [...personalEntries, ...workEntries];
-const defaultPreviewId = (personalEntries[0] ?? workEntries[0])?.artifact.id ?? '';
 const hasArtifacts = allEntries.length > 0;
 const externalAttrs = (external: boolean) =>
   external ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 ---
 
 <BaseLayout title="artifacts" description="Professional and personal projects." wide>
-  <div class="artifacts-page" data-artifacts-page data-default-preview={defaultPreviewId}>
-    <h1>artifacts</h1>
-
+  <div class="artifacts-page" data-artifacts-page>
     {
       !hasArtifacts ? (
         <p>No artifacts yet.</p>
       ) : (
+        <>
         <div class="artifacts-layout">
           <section class="artifact-column personal-column" aria-labelledby="personal-heading">
             <h2 id="personal-heading">personal projects</h2>
@@ -109,18 +126,50 @@ const externalAttrs = (external: boolean) =>
             </ul>
           </section>
 
-          <aside class="artifact-details" aria-label="Artifact details">
-            {allEntries.map(({ artifact }) => (
-              <div
-                class="preview-panel"
-                data-preview-panel={artifact.id}
-                hidden={artifact.id !== defaultPreviewId}
-              >
-                <ArtifactDetail artifact={artifact} headingLevel={2} />
-              </div>
-            ))}
+          <aside
+            class="artifact-stage"
+            data-artifact-stage
+            data-state="idle"
+            aria-label="Artifact preview"
+          >
+            <canvas
+              class="artifact-particle-canvas"
+              data-particle-canvas
+              aria-hidden="true"
+            ></canvas>
+            <div class="artifact-detail-layer" inert>
+              {allEntries.map(({ artifact }) => (
+                <div class="preview-panel" data-preview-panel={artifact.id} hidden>
+                  <ArtifactDetail
+                    artifact={artifact}
+                    headingLevel={2}
+                    showLinks={false}
+                    preview
+                  />
+                </div>
+              ))}
+            </div>
+            <div class="stage-quote">
+              <QuoteMotto
+                words={abyssQuoteWords}
+                sourceLang="de"
+                targetLang="en"
+                class="abyss-quote"
+                undulate
+                forwardOnly
+              />
+            </div>
           </aside>
         </div>
+        <div class="stage-jumpscare" data-tenna-jumpscare aria-hidden="true">
+          <div
+            class="tenna-sprite"
+            data-tenna-sprite
+            style={`--tenna-sheet: url(${tennaSheet.src})`}
+          >
+          </div>
+        </div>
+      </>
       )
     }
   </div>
@@ -133,30 +182,17 @@ const externalAttrs = (external: boolean) =>
 
   .artifacts-layout {
     display: grid;
-    grid-template-columns: minmax(15rem, 0.9fr) minmax(0, 2fr) minmax(15rem, 0.9fr);
-    align-items: start;
-    gap: clamp(2rem, 4vw, 5rem);
+    grid-template-columns: minmax(10rem, 1fr) minmax(0, 48rem) minmax(10rem, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(0.75rem, 1.6vw, 1.75rem);
     width: 100%;
-    padding-block: 0.75rem 4rem;
+    padding-block: 0.5rem 1rem;
   }
 
   .personal-column {
     grid-column: 1;
     grid-row: 1;
-  }
-
-  .artifact-details {
-    grid-column: 2;
-    grid-row: 1;
-    position: sticky;
-    top: 4.75rem;
-    align-self: start;
-    min-width: 0;
-    max-height: calc(100dvh - 6rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-right: 0.5rem;
-    scrollbar-width: thin;
   }
 
   .work-column {
@@ -252,6 +288,119 @@ const externalAttrs = (external: boolean) =>
     font-size: 0.88rem;
   }
 
+  /* Open particle stage */
+  .artifact-stage {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    height: 30rem;
+    overflow: hidden;
+  }
+
+  .artifact-particle-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 240ms ease;
+  }
+
+  .artifact-detail-layer {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 42rem;
+    max-height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    transition:
+      opacity 220ms ease,
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 320ms;
+  }
+
+  .artifact-stage[data-state='showing'] .artifact-detail-layer {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 280ms ease 20ms,
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1) 20ms,
+      visibility 0s linear 0s;
+  }
+
+  .artifact-stage[data-state='showing'] .artifact-particle-canvas {
+    opacity: 0;
+  }
+
+  .stage-quote {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    width: min(86%, 34rem);
+    transform: translate(-50%, -50%);
+    text-align: center;
+    --quote-font-size: 1.08rem;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 300ms ease,
+      visibility 0s linear 0s;
+  }
+
+  .artifact-stage:not([data-state='idle']) .stage-quote {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 140ms ease,
+      visibility 0s linear 140ms;
+  }
+
+  .stage-jumpscare {
+    position: fixed;
+    top: var(--tenna-y, 50%);
+    left: var(--tenna-x, 50%);
+    z-index: 100;
+    width: 85px;
+    height: 200px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.09);
+    transform-origin: 50% 50%;
+    will-change: transform, opacity;
+  }
+
+  .stage-jumpscare.is-playing {
+    visibility: visible;
+  }
+
+  .tenna-sprite {
+    width: 100%;
+    height: 100%;
+    background-image: var(--tenna-sheet);
+    background-repeat: no-repeat;
+    background-size: 510px 200px;
+    background-position: calc(var(--tenna-frame, 0) * -85px) 0;
+    image-rendering: pixelated;
+  }
+
   .preview-panel[hidden],
   .inline-detail[hidden] {
     display: none;
@@ -263,15 +412,112 @@ const externalAttrs = (external: boolean) =>
     border-left: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .artifact-particle-canvas,
+    .artifact-detail-layer,
+    .stage-quote,
+    .artifact-stage:not([data-state='idle']) .stage-quote,
+    .artifact-stage[data-state='showing'] .artifact-particle-canvas,
+    .artifact-stage[data-state='showing'] .artifact-detail-layer {
+      transition: none;
+    }
+
+    .artifact-detail-layer {
+      transform: none;
+    }
+  }
+
   @media (min-width: 901px) and (hover: hover) {
     .inline-detail {
       display: none !important;
     }
   }
 
+  @media (min-width: 901px) and (hover: hover) and (min-height: 601px) {
+    :global(body:has([data-artifacts-page])) {
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    :global(main.page-main-wide:has([data-artifacts-page])) {
+      display: flex;
+      min-height: 0;
+      padding-block: 0.45rem;
+    }
+
+    .artifacts-page {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .artifacts-layout {
+      flex: 1;
+      min-height: 0;
+      padding-block: 0.5rem 0.35rem;
+    }
+
+    .artifact-column {
+      box-sizing: border-box;
+      min-height: 0;
+      height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-right: 0.25rem;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, CanvasText 25%, transparent) transparent;
+    }
+
+    .personal-column {
+      justify-self: start;
+      width: min(100%, 12rem);
+    }
+
+    .work-column {
+      justify-self: end;
+      width: min(100%, 15rem);
+    }
+
+    .artifact-stage {
+      height: 100%;
+      min-height: 0;
+    }
+
+    .artifact-column h2 {
+      margin: 0 0 0.45rem;
+      padding-bottom: 0.35rem;
+      font-size: 1.02rem;
+    }
+
+    .entry-list {
+      gap: 0;
+    }
+
+    .work-list {
+      gap: 0.4rem;
+    }
+
+    .index-entry {
+      padding: 0.15rem 0.5rem;
+    }
+
+    .work-entry {
+      grid-template-columns: 4.55rem minmax(0, 1fr);
+      column-gap: 0.5rem;
+    }
+  }
+
+  @media (max-height: 600px) and (min-width: 901px) and (hover: hover) {
+    .artifact-stage {
+      height: 30rem;
+    }
+  }
+
   @media (max-width: 900px), (hover: none) {
     .artifacts-layout {
       grid-template-columns: 1fr;
+      grid-template-rows: auto;
       gap: 2.5rem;
       padding-block: 0.5rem 3rem;
     }
@@ -290,7 +536,7 @@ const externalAttrs = (external: boolean) =>
       order: 2;
     }
 
-    .artifact-details {
+    .artifact-stage {
       display: none;
     }
 
@@ -306,11 +552,55 @@ const externalAttrs = (external: boolean) =>
 </style>
 
 <script>
+  import {
+    createArcaneParticleField,
+    PARTICLE_TIMING,
+    type ParticleTargetRect,
+  } from '../../utils/arcaneParticles';
+
   type ArtifactsWindow = Window &
     typeof globalThis & {
       __artifactsInit?: () => void;
       __artifactsCleanup?: () => void;
     };
+
+  type StageState = 'idle' | 'forming' | 'showing' | 'dissolving';
+
+  function createCubicBezier(x1: number, y1: number, x2: number, y2: number) {
+    const cx = 3 * x1;
+    const bx = 3 * (x2 - x1) - cx;
+    const ax = 1 - cx - bx;
+    const cy = 3 * y1;
+    const by = 3 * (y2 - y1) - cy;
+    const ay = 1 - cy - by;
+    const sampleX = (t: number) => ((ax * t + bx) * t + cx) * t;
+    const sampleY = (t: number) => ((ay * t + by) * t + cy) * t;
+    const sampleDX = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
+
+    return (value: number) => {
+      const clamped = Math.min(1, Math.max(0, value));
+      let t = clamped;
+      for (let i = 0; i < 8; i += 1) {
+        const error = sampleX(t) - clamped;
+        if (Math.abs(error) < 1e-6) break;
+        const derivative = sampleDX(t);
+        if (Math.abs(derivative) < 1e-6) break;
+        t = Math.min(1, Math.max(0, t - error / derivative));
+      }
+      return sampleY(t);
+    };
+  }
+
+  const TENNA_FRAME_MS = 100;
+  const TENNA_FRAME_COUNT = 6;
+  const TENNA_START_SCALE = 0.09;
+  const TENNA_LINEAR_END_SCALE = 0.25;
+  const TENNA_LINEAR_MS = 3000;
+  const TENNA_BEZIER_MS = 820;
+  const TENNA_TOTAL_GROW_MS = TENNA_LINEAR_MS + TENNA_BEZIER_MS;
+  const TENNA_HOLD_MS = 1000;
+  const TENNA_FADE_MS = 90;
+  const tennaEase = createCubicBezier(1, 0, 1, 1);
 
   if (!(window as ArtifactsWindow).__artifactsInit) {
     (window as ArtifactsWindow).__artifactsInit = () => {
@@ -319,11 +609,23 @@ const externalAttrs = (external: boolean) =>
       root.dataset.artifactsReady = 'true';
 
       const entries = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-entry]'));
-      const detailsContainer = root.querySelector<HTMLElement>('.artifact-details');
+      const stage = root.querySelector<HTMLElement>('[data-artifact-stage]');
+      const canvas = root.querySelector<HTMLCanvasElement>('[data-particle-canvas]');
+      const detailLayer = root.querySelector<HTMLElement>('.artifact-detail-layer');
       const panels = new Map<string, HTMLElement>();
       for (const panel of root.querySelectorAll<HTMLElement>('[data-preview-panel]')) {
         const id = panel.dataset.previewPanel;
-        if (id) panels.set(id, panel);
+        if (id) {
+          panels.set(id, panel);
+          panel.hidden = true;
+        }
+        for (const link of panel.querySelectorAll<HTMLAnchorElement>('a')) {
+          link.removeAttribute('href');
+          link.removeAttribute('target');
+          link.removeAttribute('rel');
+          link.tabIndex = -1;
+          link.setAttribute('aria-disabled', 'true');
+        }
       }
 
       const inlinePanels = new Map<string, HTMLElement>();
@@ -338,27 +640,379 @@ const externalAttrs = (external: boolean) =>
       };
       const memory = { personal: 0, professional: 0 };
       let lastSide: 'personal' | 'professional' = 'personal';
-      let activePreviewId = root.dataset.defaultPreview || '';
+      let activePreviewId = '';
+      let shownPreviewId = '';
+      let stageState: StageState = 'idle';
+      let transitionToken = 0;
+      let transitionTimer: number | undefined;
+      let swapTimer: number | undefined;
+      let leaveTimer: number | undefined;
+      let pointerEntry: HTMLAnchorElement | null = null;
+      let pointerOverStage = false;
+      let destroyed = false;
       const stackedQuery = window.matchMedia('(max-width: 900px), (hover: none)');
-
+      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
       const isStacked = () => stackedQuery.matches;
+      const prefersReducedMotion = () => reducedMotionQuery.matches;
+      const particleField = canvas ? createArcaneParticleField(canvas) : null;
+      const quoteRoot = root.querySelector<HTMLElement>('.stage-quote [data-quote]');
+      const jumpscare = root.querySelector<HTMLElement>('[data-tenna-jumpscare]');
+      const tennaSprite = root.querySelector<HTMLElement>('[data-tenna-sprite]');
+      let jumpscareRaf = 0;
+      let jumpscareActive = false;
+      let jumpscareStart = 0;
+      let jumpscareLast = 0;
+      let jumpscareFramePhase = 0;
+      let jumpscareMaxScale = 16;
+      let reverseTimer: number | undefined;
 
-      function setPreview(id: string) {
-        if (!id || isStacked()) return;
-        const changed = activePreviewId !== id;
-        activePreviewId = id;
-        for (const [panelId, panel] of panels) {
-          panel.hidden = panelId !== id;
+      function resetQuote() {
+        quoteRoot?.dispatchEvent(new CustomEvent('quote:reset', { bubbles: true }));
+      }
+
+      function hideJumpscare() {
+        if (jumpscareRaf) {
+          cancelAnimationFrame(jumpscareRaf);
+          jumpscareRaf = 0;
         }
+        if (reverseTimer !== undefined) {
+          clearTimeout(reverseTimer);
+          reverseTimer = undefined;
+        }
+        jumpscareActive = false;
+        jumpscare?.classList.remove('is-playing');
+        if (jumpscare) {
+          jumpscare.style.opacity = '0';
+          jumpscare.style.visibility = 'hidden';
+        }
+      }
+
+      function stopJumpscare(resetQuoteAfter: boolean) {
+        hideJumpscare();
+        if (resetQuoteAfter) resetQuote();
+      }
+
+      function stepJumpscare(now: number) {
+        if (!jumpscareActive || !jumpscare || !tennaSprite) return;
+        const elapsed = now - jumpscareStart;
+        const dt = Math.min(100, Math.max(0, now - jumpscareLast));
+        jumpscareLast = now;
+        let scale: number;
+        let eased = 0;
+        let speed = 3;
+        if (elapsed < TENNA_LINEAR_MS) {
+          const linearProgress = Math.max(0, elapsed) / TENNA_LINEAR_MS;
+          scale =
+            TENNA_START_SCALE +
+            (TENNA_LINEAR_END_SCALE - TENNA_START_SCALE) * linearProgress;
+        } else {
+          const bezierProgress = Math.min(
+            1,
+            Math.max(0, (elapsed - TENNA_LINEAR_MS) / TENNA_BEZIER_MS),
+          );
+          eased = tennaEase(bezierProgress);
+          scale =
+            TENNA_LINEAR_END_SCALE +
+            (jumpscareMaxScale - TENNA_LINEAR_END_SCALE) * eased;
+          speed = 3 - 2 * eased;
+        }
+        jumpscareFramePhase += (dt / TENNA_FRAME_MS) * speed;
+        const frame = Math.floor(jumpscareFramePhase) % TENNA_FRAME_COUNT;
+        tennaSprite.style.setProperty('--tenna-frame', String(frame));
+        jumpscare.style.transform = `translate(-50%, -50%) scale(${scale})`;
+
+        if (elapsed < TENNA_TOTAL_GROW_MS + TENNA_FADE_MS) {
+          const fadeProgress = Math.min(
+            1,
+            Math.max(0, (elapsed - TENNA_TOTAL_GROW_MS) / TENNA_FADE_MS),
+          );
+          jumpscare.style.opacity = String(1 - fadeProgress);
+          jumpscareRaf = requestAnimationFrame(stepJumpscare);
+          return;
+        }
+
+        jumpscareRaf = 0;
+        jumpscareActive = false;
+        jumpscare.classList.remove('is-playing');
+        jumpscare.style.visibility = 'hidden';
+        jumpscare.style.opacity = '0';
+        reverseTimer = window.setTimeout(() => {
+          reverseTimer = undefined;
+          if (stageState === 'idle' && !isStacked() && !prefersReducedMotion()) {
+            quoteRoot?.dispatchEvent(new CustomEvent('quote:reverse', { bubbles: true }));
+          } else {
+            resetQuote();
+          }
+        }, TENNA_HOLD_MS);
+      }
+
+      function startJumpscare() {
+        if (!jumpscare || !tennaSprite || !quoteRoot) {
+          resetQuote();
+          return;
+        }
+        if (prefersReducedMotion() || stageState !== 'idle' || isStacked()) {
+          resetQuote();
+          return;
+        }
+
+        hideJumpscare();
+        const quoteRect = quoteRoot.getBoundingClientRect();
+        const startHeight = 200 * TENNA_START_SCALE;
+        const x = quoteRect.left + quoteRect.width / 2;
+        const y = quoteRect.bottom + 5 + startHeight / 2;
+        const halfWidth = Math.max(x, window.innerWidth - x);
+        const halfHeight = Math.max(y, window.innerHeight - y);
+        const coverScale = Math.max((halfWidth * 2) / 85, (halfHeight * 2) / 200);
+        jumpscareMaxScale = Math.max(16, coverScale * 1.12);
+        jumpscare.style.left = `${x}px`;
+        jumpscare.style.top = `${y}px`;
+        jumpscare.style.opacity = '1';
+        jumpscare.style.visibility = 'visible';
+        jumpscare.style.transform = `translate(-50%, -50%) scale(${TENNA_START_SCALE})`;
+        tennaSprite.style.setProperty('--tenna-frame', '0');
+        jumpscare.classList.add('is-playing');
+        jumpscareActive = true;
+        jumpscareStart = performance.now();
+        jumpscareLast = jumpscareStart;
+        jumpscareFramePhase = 0;
+        jumpscareRaf = requestAnimationFrame(stepJumpscare);
+      }
+
+      function onQuoteComplete() {
+        if (stageState !== 'idle' || isStacked() || prefersReducedMotion()) {
+          resetQuote();
+          return;
+        }
+        startJumpscare();
+      }
+
+      function collectLineRects(panel: HTMLElement): ParticleTargetRect[] {
+        if (!stage || !detailLayer) return [];
+        const stageRect = stage.getBoundingClientRect();
+        const layerRect = detailLayer.getBoundingClientRect();
+        const offsetX = detailLayer.offsetLeft;
+        const offsetY = detailLayer.offsetTop;
+        const range = document.createRange();
+        const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+        const raw: ParticleTargetRect[] = [];
+        let node = walker.nextNode();
+
+        while (node) {
+          if (node.nodeValue && node.nodeValue.trim()) {
+            range.selectNodeContents(node);
+            for (const rect of Array.from(range.getClientRects())) {
+              if (rect.width < 1 || rect.height < 1) continue;
+              const x = rect.left - layerRect.left + offsetX;
+              const y = rect.top - layerRect.top + offsetY;
+              if (
+                x + rect.width <= 0 ||
+                y + rect.height <= 0 ||
+                x >= stageRect.width ||
+                y >= stageRect.height
+              ) {
+                continue;
+              }
+              raw.push({ x, y, width: rect.width, height: rect.height });
+            }
+          }
+          node = walker.nextNode();
+        }
+        range.detach();
+
+        raw.sort((a, b) => a.y - b.y || a.x - b.x);
+        const merged: ParticleTargetRect[] = [];
+        for (const rect of raw) {
+          const current = merged[merged.length - 1];
+          if (current) {
+            const currentCenter = current.y + current.height / 2;
+            const rectCenter = rect.y + rect.height / 2;
+            const sameLine =
+              Math.abs(currentCenter - rectCenter) <=
+              Math.max(3, Math.min(current.height, rect.height) * 0.35);
+            const gap = rect.x - (current.x + current.width);
+            if (sameLine && gap <= 24) {
+              const left = Math.min(current.x, rect.x);
+              const top = Math.min(current.y, rect.y);
+              const right = Math.max(current.x + current.width, rect.x + rect.width);
+              const bottom = Math.max(current.y + current.height, rect.y + rect.height);
+              current.x = left;
+              current.y = top;
+              current.width = right - left;
+              current.height = bottom - top;
+              continue;
+            }
+          }
+          merged.push({ ...rect });
+        }
+        return merged;
+      }
+
+      function measurePanelRects(id: string): ParticleTargetRect[] {
+        const panel = panels.get(id);
+        if (!panel || !stage || !detailLayer) return [];
+        const previous = new Map<HTMLElement, boolean>();
+        for (const current of panels.values()) {
+          previous.set(current, current.hidden);
+          current.hidden = current !== panel;
+        }
+        panel.hidden = false;
+        const rects = collectLineRects(panel);
+        for (const [current, hidden] of previous) current.hidden = hidden;
+        return rects;
+      }
+
+      function gatherPreviewTargets(id: string) {
+        if (!particleField) return;
+        particleField.gather(measurePanelRects(id), { reseed: true });
+      }
+
+      function refreshActiveTargets() {
+        if (isStacked() || !activePreviewId || !particleField) return;
+        particleField.remeasure(measurePanelRects(activePreviewId));
+      }
+
+      function setStageState(next: StageState) {
+        const previous = stageState;
+        stageState = next;
+        if (stage) stage.dataset.state = next;
+        if (
+          next !== 'idle' &&
+          !prefersReducedMotion() &&
+          (previous === 'idle' || jumpscareActive)
+        ) {
+          stopJumpscare(false);
+          resetQuote();
+        }
+      }
+
+      function setActiveEntries(id: string) {
         for (const entry of entries) {
           entry.classList.toggle('is-active', entry.dataset.artifactId === id);
         }
-        if (changed && detailsContainer) detailsContainer.scrollTop = 0;
+      }
+
+      function swapPanels(id: string) {
+        shownPreviewId = id;
+        for (const [panelId, panel] of panels) {
+          panel.hidden = panelId !== id;
+        }
+      }
+
+      function hideAllPanels() {
+        shownPreviewId = '';
+        for (const panel of panels.values()) panel.hidden = true;
+      }
+
+      function hasEntryFocus(): boolean {
+        const active = document.activeElement;
+        return (
+          active instanceof HTMLElement &&
+          active.closest<HTMLAnchorElement>('[data-entry]') !== null &&
+          root?.contains(active) === true
+        );
+      }
+
+      function clearLeaveTimer() {
+        if (leaveTimer !== undefined) {
+          window.clearTimeout(leaveTimer);
+          leaveTimer = undefined;
+        }
+      }
+
+      function clearTransitionTimers() {
+        if (transitionTimer !== undefined) {
+          window.clearTimeout(transitionTimer);
+          transitionTimer = undefined;
+        }
+        if (swapTimer !== undefined) {
+          window.clearTimeout(swapTimer);
+          swapTimer = undefined;
+        }
+      }
+
+      function scheduleClear() {
+        if (isStacked()) return;
+        clearLeaveTimer();
+        if (pointerEntry || pointerOverStage || hasEntryFocus()) return;
+        leaveTimer = window.setTimeout(() => {
+          leaveTimer = undefined;
+          if (pointerEntry || pointerOverStage || hasEntryFocus()) return;
+          clearPreview();
+        }, PARTICLE_TIMING.leaveDelay);
+      }
+
+      function activatePreview(id: string) {
+        if (!id || isStacked()) return;
+        clearLeaveTimer();
+        if (activePreviewId === id && (stageState === 'forming' || stageState === 'showing')) {
+          return;
+        }
+        const previous = activePreviewId;
+        activePreviewId = id;
+        setActiveEntries(id);
+        const token = ++transitionToken;
+        clearTransitionTimers();
+
+        if (prefersReducedMotion()) {
+          gatherPreviewTargets(id);
+          swapPanels(id);
+          setStageState('showing');
+          return;
+        }
+
+        if (stageState === 'showing' && previous && previous !== id) {
+          gatherPreviewTargets(id);
+          setStageState('forming');
+          swapTimer = window.setTimeout(() => {
+            swapTimer = undefined;
+            if (token !== transitionToken) return;
+            swapPanels(id);
+          }, 220);
+        } else {
+          gatherPreviewTargets(id);
+          swapPanels(id);
+          setStageState('forming');
+        }
+
+        transitionTimer = window.setTimeout(() => {
+          transitionTimer = undefined;
+          if (token !== transitionToken) return;
+          setStageState('showing');
+          particleField?.rest();
+        }, PARTICLE_TIMING.gather);
+      }
+
+      function clearPreview() {
+        if (isStacked()) return;
+        clearLeaveTimer();
+        if (!activePreviewId && stageState === 'idle') return;
+        const token = ++transitionToken;
+        clearTransitionTimers();
+        activePreviewId = '';
+        setActiveEntries('');
+
+        if (prefersReducedMotion()) {
+          hideAllPanels();
+          setStageState('idle');
+          particleField?.idle();
+          return;
+        }
+
+        setStageState('dissolving');
+        particleField?.dissolve();
+        transitionTimer = window.setTimeout(() => {
+          transitionTimer = undefined;
+          if (token !== transitionToken) return;
+          hideAllPanels();
+          setStageState('idle');
+          particleField?.idle();
+        }, PARTICLE_TIMING.dissolve);
       }
 
       function setActiveFromEntry(entry: HTMLAnchorElement) {
         const id = entry.dataset.artifactId;
-        if (id && !isStacked()) setPreview(id);
+        if (id && !isStacked()) activatePreview(id);
         const side = entry.dataset.side;
         if (side === 'personal' || side === 'professional') {
           lastSide = side;
@@ -402,8 +1056,24 @@ const externalAttrs = (external: boolean) =>
         entry.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
       }
 
+      function resetStage() {
+        ++transitionToken;
+        clearTransitionTimers();
+        clearLeaveTimer();
+        pointerEntry = null;
+        pointerOverStage = false;
+        activePreviewId = '';
+        setActiveEntries('');
+        hideAllPanels();
+        setStageState('idle');
+      }
+
       function syncMode() {
         if (isStacked()) {
+          stopJumpscare(false);
+          resetQuote();
+          resetStage();
+          particleField?.pause();
           for (const entry of entries) {
             const id = entry.dataset.artifactId;
             if (!id) continue;
@@ -418,22 +1088,58 @@ const externalAttrs = (external: boolean) =>
             entry.removeAttribute('aria-expanded');
           }
           for (const panel of inlinePanels.values()) panel.hidden = true;
-          setPreview(activePreviewId);
+          resetStage();
+          particleField?.idle();
         }
       }
 
       function onPointerEnter(event: PointerEvent) {
-        if (isStacked()) return;
+        if (isStacked() || event.pointerType === 'touch') return;
+        const entry = event.currentTarget;
+        if (!(entry instanceof HTMLAnchorElement)) return;
+        clearLeaveTimer();
+        pointerEntry = entry;
+        setActiveFromEntry(entry);
+      }
+
+      function onPointerLeave(event: PointerEvent) {
         if (event.pointerType === 'touch') return;
         const entry = event.currentTarget;
-        if (entry instanceof HTMLAnchorElement) setActiveFromEntry(entry);
+        if (pointerEntry === entry) pointerEntry = null;
+        scheduleClear();
+      }
+
+      function onStagePointerEnter(event: PointerEvent) {
+        if (isStacked() || event.pointerType === 'touch') return;
+        if (!activePreviewId) return;
+        pointerOverStage = true;
+        clearLeaveTimer();
+      }
+
+      function onStagePointerLeave(event: PointerEvent) {
+        if (event.pointerType === 'touch') return;
+        pointerOverStage = false;
+        scheduleClear();
       }
 
       function onFocusIn(event: FocusEvent) {
         const target = event.target;
         if (!(target instanceof HTMLElement)) return;
         const entry = target.closest<HTMLAnchorElement>('[data-entry]');
-        if (entry && root.contains(entry)) setActiveFromEntry(entry);
+        if (entry && root.contains(entry)) {
+          clearLeaveTimer();
+          setActiveFromEntry(entry);
+        }
+      }
+
+      function onFocusOut(event: FocusEvent) {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        if (!target.closest('[data-entry]')) return;
+        window.setTimeout(() => {
+          if (isStacked()) return;
+          if (!hasEntryFocus()) scheduleClear();
+        }, 0);
       }
 
       function onClick(event: MouseEvent) {
@@ -458,6 +1164,21 @@ const externalAttrs = (external: boolean) =>
             return;
           }
         }
+
+        if (event.key === 'Escape') {
+          if (isStacked()) return;
+          if (!activePreviewId && stageState === 'idle') return;
+          event.preventDefault();
+          pointerEntry = null;
+          pointerOverStage = false;
+          const focused = document.activeElement;
+          if (focused instanceof HTMLElement && focused.closest('[data-entry]')) {
+            focused.blur();
+          }
+          clearPreview();
+          return;
+        }
+
         const key = event.key.toLowerCase();
         if (key !== 'h' && key !== 'l' && key !== 'j' && key !== 'k') return;
 
@@ -505,19 +1226,45 @@ const externalAttrs = (external: boolean) =>
 
       for (const entry of entries) {
         entry.addEventListener('pointerenter', onPointerEnter);
+        entry.addEventListener('pointerleave', onPointerLeave);
       }
+      stage?.addEventListener('pointerenter', onStagePointerEnter);
+      stage?.addEventListener('pointerleave', onStagePointerLeave);
+      quoteRoot?.addEventListener('quote:complete', onQuoteComplete);
       root.addEventListener('focusin', onFocusIn);
+      root.addEventListener('focusout', onFocusOut);
       root.addEventListener('click', onClick);
       document.addEventListener('keydown', onKeydown);
       stackedQuery.addEventListener('change', syncMode);
+
+      const stageResizeObserver =
+        typeof ResizeObserver !== 'undefined' && stage
+          ? new ResizeObserver(() => refreshActiveTargets())
+          : null;
+      stageResizeObserver?.observe(stage);
+      document.fonts?.ready.then(() => {
+        if (!destroyed) refreshActiveTargets();
+      });
+
       syncMode();
-      setPreview(activePreviewId);
 
       (window as ArtifactsWindow).__artifactsCleanup = () => {
+        destroyed = true;
+        clearTransitionTimers();
+        clearLeaveTimer();
+        stopJumpscare(false);
+        quoteRoot?.removeEventListener('quote:complete', onQuoteComplete);
+        resetQuote();
+        stageResizeObserver?.disconnect();
+        particleField?.destroy();
         for (const entry of entries) {
           entry.removeEventListener('pointerenter', onPointerEnter);
+          entry.removeEventListener('pointerleave', onPointerLeave);
         }
+        stage?.removeEventListener('pointerenter', onStagePointerEnter);
+        stage?.removeEventListener('pointerleave', onStagePointerLeave);
         root.removeEventListener('focusin', onFocusIn);
+        root.removeEventListener('focusout', onFocusOut);
         root.removeEventListener('click', onClick);
         document.removeEventListener('keydown', onKeydown);
         stackedQuery.removeEventListener('change', syncMode);

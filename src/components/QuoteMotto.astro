@@ -1,0 +1,296 @@
+---
+interface QuoteWord {
+  source: string;
+  target: string;
+}
+
+interface Props {
+  words: QuoteWord[];
+  sourceLang?: string;
+  targetLang?: string;
+  breakAfter?: number;
+  class?: string;
+  motto?: boolean;
+  undulate?: boolean;
+  forwardOnly?: boolean;
+}
+
+const {
+  words,
+  sourceLang = 'la',
+  targetLang = 'en',
+  breakAfter,
+  class: className,
+  motto = false,
+  undulate = false,
+  forwardOnly = false,
+} = Astro.props;
+---
+
+<p
+  class:list={['quote', className, undulate ? 'is-undulating' : undefined]}
+  lang={sourceLang}
+  data-quote
+  data-source-lang={sourceLang}
+  data-target-lang={targetLang}
+  data-motto={motto ? '' : undefined}
+  data-forward-only={forwardOnly ? '' : undefined}
+  role="button"
+  tabindex="0"
+>{words.map((word, index) => (
+  <Fragment><span class="word-shift" style={`--word-index: ${index}`}><span class="word" data-source={word.source} data-target={word.target}>{word.source}</span></span>{index < words.length - 1 ? (breakAfter === index ? <Fragment><br />{' '}</Fragment> : ' ') : null}</Fragment>
+))}</p>
+
+<style>
+  .quote {
+    margin: 0;
+    font-size: var(--quote-font-size, 1rem);
+    line-height: 1.35;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .word-shift {
+    display: inline-block;
+  }
+
+  .quote.is-undulating .word-shift {
+    animation: quote-undulate 5.2s ease-in-out infinite;
+    animation-delay: calc(var(--word-index, 0) * -0.42s);
+  }
+
+  .word {
+    font-family: 'Teyvat Script', serif;
+    font-size: 0.8em;
+  }
+
+  .word.is-serif,
+  .word.is-english {
+    font-family: var(--font-source-serif-4), serif;
+    font-size: 1em;
+    animation: word-in 0.18s ease-out;
+  }
+
+  @keyframes quote-undulate {
+    0%,
+    100% {
+      transform: translateY(0.11em);
+    }
+    50% {
+      transform: translateY(-0.11em);
+    }
+  }
+
+  @keyframes word-in {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .quote.is-undulating .word-shift,
+    .word.is-serif,
+    .word.is-english {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  type QuoteCleanup = () => void;
+
+  const quoteWindow = window as typeof window & {
+    __quoteInit?: () => void;
+  };
+
+  if (!quoteWindow.__quoteInit) {
+    const cleanups = new Map<HTMLElement, QuoteCleanup>();
+
+    quoteWindow.__quoteInit = () => {
+      for (const root of document.querySelectorAll<HTMLElement>('[data-quote]')) {
+        if (root.dataset.quoteReady === 'true') continue;
+        const words = Array.from(root.querySelectorAll<HTMLElement>('.word'));
+        if (!words.length) continue;
+        root.dataset.quoteReady = 'true';
+
+        const sourceLang = root.dataset.sourceLang || root.lang || 'la';
+        const targetLang = root.dataset.targetLang || 'en';
+        const forwardOnly = root.hasAttribute('data-forward-only');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const step = reducedMotion ? 0 : 120;
+        const pause = reducedMotion ? 0 : 250;
+        let timers: number[] = [];
+        let target: 0 | 2 = 0;
+        let busy = false;
+        let reversing = false;
+
+        function clearTimers() {
+          timers.forEach((timer) => clearTimeout(timer));
+          timers = [];
+        }
+
+        function stateOf(word: HTMLElement): 0 | 1 | 2 {
+          if (word.classList.contains('is-english')) return 2;
+          if (word.classList.contains('is-serif')) return 1;
+          return 0;
+        }
+
+        function setState(word: HTMLElement, state: 0 | 1 | 2) {
+          word.classList.toggle('is-serif', state === 1);
+          word.classList.toggle('is-english', state === 2);
+          word.textContent =
+            state === 2 ? (word.dataset.target ?? '') : (word.dataset.source ?? '');
+        }
+
+        function jumpTo(value: 0 | 2) {
+          clearTimers();
+          busy = false;
+          reversing = false;
+          target = value;
+          for (const word of words) setState(word, value);
+          root.lang = value === 2 ? targetLang : sourceLang;
+        }
+
+        function animateTo(value: 0 | 2) {
+          if (reducedMotion) {
+            jumpTo(value);
+            return;
+          }
+
+          clearTimers();
+          target = value;
+          const states = words.map(stateOf);
+          let cursor = 0;
+          let lastEnd = 0;
+
+          if (value === 2) {
+            // Reveal source words left-to-right, then translate them left-to-right.
+            for (let i = 0; i < words.length; i += 1) {
+              if (states[i] !== 0) continue;
+              const delay = cursor * step;
+              cursor += 1;
+              timers.push(window.setTimeout(() => setState(words[i], 1), delay));
+              lastEnd = delay;
+            }
+
+            const translateStart = cursor > 0 ? lastEnd + pause : 0;
+            cursor = 0;
+            for (let i = 0; i < words.length; i += 1) {
+              if (states[i] === 2) continue;
+              const delay = translateStart + cursor * step;
+              cursor += 1;
+              timers.push(window.setTimeout(() => setState(words[i], 2), delay));
+              lastEnd = delay;
+            }
+          } else {
+            // Untranslate right-to-left, then return words to Teyvat right-to-left.
+            for (let i = words.length - 1; i >= 0; i -= 1) {
+              if (states[i] !== 2) continue;
+              const delay = cursor * step;
+              cursor += 1;
+              timers.push(window.setTimeout(() => setState(words[i], 1), delay));
+              lastEnd = delay;
+            }
+
+            const returnStart = cursor > 0 ? lastEnd + pause : 0;
+            cursor = 0;
+            for (let i = words.length - 1; i >= 0; i -= 1) {
+              if (states[i] === 0) continue;
+              const delay = returnStart + cursor * step;
+              cursor += 1;
+              timers.push(window.setTimeout(() => setState(words[i], 0), delay));
+              lastEnd = delay;
+            }
+          }
+
+          timers.push(
+            window.setTimeout(() => {
+              root.lang = target === 2 ? targetLang : sourceLang;
+              if (forwardOnly) {
+                if (target === 2) {
+                  busy = true;
+                  root.dispatchEvent(new CustomEvent('quote:complete', { bubbles: true }));
+                } else {
+                  const wasReversing = reversing;
+                  busy = false;
+                  reversing = false;
+                  if (wasReversing) {
+                    root.dispatchEvent(
+                      new CustomEvent('quote:reverse-complete', { bubbles: true }),
+                    );
+                  }
+                }
+              }
+            }, lastEnd + 10),
+          );
+        }
+
+        function toggle() {
+          if (forwardOnly) {
+            if (busy) return;
+            if (reducedMotion) {
+              animateTo(target === 2 ? 0 : 2);
+              return;
+            }
+            if (target === 2) return;
+            reversing = false;
+            animateTo(2);
+            return;
+          }
+          animateTo(target === 2 ? 0 : 2);
+        }
+
+        function onKeydown(event: KeyboardEvent) {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggle();
+          }
+        }
+
+        function onReset() {
+          jumpTo(0);
+        }
+
+        function onReverse() {
+          if (!forwardOnly || target === 0) return;
+          if (reducedMotion) {
+            jumpTo(0);
+            return;
+          }
+          clearTimers();
+          busy = true;
+          reversing = true;
+          animateTo(0);
+        }
+
+        root.addEventListener('click', toggle);
+        root.addEventListener('keydown', onKeydown);
+        root.addEventListener('quote:reset', onReset);
+        root.addEventListener('quote:reverse', onReverse);
+
+        cleanups.set(root, () => {
+          clearTimers();
+          root.removeEventListener('click', toggle);
+          root.removeEventListener('keydown', onKeydown);
+          root.removeEventListener('quote:reset', onReset);
+          root.removeEventListener('quote:reverse', onReverse);
+          delete root.dataset.quoteReady;
+        });
+      }
+    };
+
+    document.addEventListener('astro:before-swap', () => {
+      cleanups.forEach((cleanup) => cleanup());
+      cleanups.clear();
+    });
+
+    document.addEventListener('astro:page-load', () => {
+      quoteWindow.__quoteInit?.();
+    });
+  }
+
+  quoteWindow.__quoteInit?.();
+</script>

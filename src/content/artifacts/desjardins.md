@@ -11,18 +11,16 @@ Software Engineer Intern at Desjardins Group from May to December 2024 in Montr�
 
 ## overview
 
-Worked on machine learning deployment pipelines and privacy-focused automation. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Worked on machine learning deployment pipelines and privacy-focused automation.
 
 ## highlights
 
-- Saved $3M/year in claims leakage by orchestrating a Champion/Challenger deployment strategy in ADF, deploying insurance ratemaking models to AzureML endpoints.
+- Saved $3M/year in claims leakage by orchestrating a Champion/Challenger strategy in ADF and deploying ratemaking models to AzureML endpoints.
 - Protected PII of 1.18M clients by automating filtering across 5 FNOL microservices for Canadian privacy law.
-- Halved the overnight training window for 7 models (24h → 12h) by load-balancing jobs across AzureML compute.
+- Halved the overnight training window for 7 models (24h → 12h) by balancing jobs across AzureML compute.
 
 ## details
 
 - **Role:** Software Engineer Intern
-- **Team:** Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 - **Location:** Montréal, QC
-- **Dates:** May 2024 – December 2024
 - **Stack:** Azure Data Factory, Azure ML

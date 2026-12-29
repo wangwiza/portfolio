@@ -9,9 +9,17 @@ interface Props {
   artifact: CollectionEntry<'artifacts'>;
   headingLevel?: 1 | 2 | 3;
   showImageFallback?: boolean;
+  showLinks?: boolean;
+  preview?: boolean;
 }
 
-const { artifact, headingLevel = 1, showImageFallback = false } = Astro.props;
+const {
+  artifact,
+  headingLevel = 1,
+  showImageFallback = false,
+  showLinks = true,
+  preview = false,
+} = Astro.props;
 const { title, sector, category, startDate, endDate, cover, coverAlt, url, urlLabel, repo } =
   artifact.data;
 const position = category === 'professional' ? artifact.data.position : null;
@@ -21,7 +29,7 @@ const urlText = urlLabel ?? (category === 'professional' ? 'Website' : 'Live pre
 const { Content } = await render(artifact);
 ---
 
-<div class="artifact-detail">
+<div class:list={['artifact-detail', { 'is-preview': preview }]} data-artifact-preview={preview ? '' : undefined}>
   <header class="detail-header">
     {headingLevel === 1 && <h1 class="detail-title" data-level={headingLevel}>{title}</h1>}
     {headingLevel === 2 && <h2 class="detail-title" data-level={headingLevel}>{title}</h2>}
@@ -39,7 +47,7 @@ const { Content } = await render(artifact);
       {categoryLabel}
     </p>
     {
-      (url || repo) && (
+      showLinks && (url || repo) && (
         <p class="source-links">
           {url && (
             <a href={url} target="_blank" rel="noopener noreferrer">
@@ -166,5 +174,59 @@ const { Content } = await render(artifact);
 
   .content :global(li + li) {
     margin-top: 0.35rem;
+  }
+
+  .artifact-detail.is-preview {
+    font-size: 0.92rem;
+    line-height: 1.42;
+  }
+
+  .artifact-detail.is-preview .detail-title {
+    margin: 0.1rem 0;
+  }
+
+  .artifact-detail.is-preview .detail-title[data-level='2'] {
+    font-size: 1.38rem;
+  }
+
+  .artifact-detail.is-preview .detail-position {
+    margin: 0.15rem 0 0;
+    font-size: 0.9rem;
+  }
+
+  .artifact-detail.is-preview .meta {
+    margin: 0.25rem 0 0;
+    font-size: 0.82rem;
+  }
+
+  .artifact-detail.is-preview .content {
+    line-height: 1.42;
+  }
+
+  .artifact-detail.is-preview .content :global(h2) {
+    margin: 0.9rem 0 0.2rem;
+    font-size: 1.02rem;
+  }
+
+  .artifact-detail.is-preview .content :global(h2:first-child) {
+    margin-top: 0.65rem;
+  }
+
+  .artifact-detail.is-preview .content :global(p) {
+    margin: 0.4rem 0;
+  }
+
+  .artifact-detail.is-preview .content :global(ul) {
+    margin: 0.35rem 0 0;
+    padding-left: 1.1rem;
+  }
+
+  .artifact-detail.is-preview .content :global(li + li) {
+    margin-top: 0.16rem;
+  }
+
+  .artifact-detail.is-preview .content :global(a) {
+    pointer-events: none;
+    text-decoration: none;
   }
 </style>
