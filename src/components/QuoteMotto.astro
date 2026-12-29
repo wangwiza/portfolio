@@ -121,7 +121,7 @@ const {
         const forwardOnly = root.hasAttribute('data-forward-only');
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const step = reducedMotion ? 0 : 120;
-        const pause = reducedMotion ? 0 : 250;
+        const leadWords = 3;
         let timers: number[] = [];
         let target: 0 | 2 = 0;
         let busy = false;
@@ -167,42 +167,54 @@ const {
           let lastEnd = 0;
 
           if (value === 2) {
-            // Reveal source words left-to-right, then translate them left-to-right.
+            // Reveal source words left-to-right; translation trails a few words behind.
+            const convertDelays = new Array<number>(words.length).fill(-1);
             for (let i = 0; i < words.length; i += 1) {
               if (states[i] !== 0) continue;
               const delay = cursor * step;
+              convertDelays[i] = delay;
               cursor += 1;
               timers.push(window.setTimeout(() => setState(words[i], 1), delay));
-              lastEnd = delay;
+              lastEnd = Math.max(lastEnd, delay);
             }
 
-            const translateStart = cursor > 0 ? lastEnd + pause : 0;
-            cursor = 0;
+            const translateLead =
+              cursor > 0 ? Math.min(leadWords, cursor) * step : 0;
+            let translateCursor = 0;
             for (let i = 0; i < words.length; i += 1) {
               if (states[i] === 2) continue;
-              const delay = translateStart + cursor * step;
-              cursor += 1;
+              let delay = translateLead + translateCursor * step;
+              if (convertDelays[i] >= 0) {
+                delay = Math.max(delay, convertDelays[i] + step);
+              }
+              translateCursor += 1;
               timers.push(window.setTimeout(() => setState(words[i], 2), delay));
-              lastEnd = delay;
+              lastEnd = Math.max(lastEnd, delay);
             }
           } else {
-            // Untranslate right-to-left, then return words to Teyvat right-to-left.
+            // Untranslate right-to-left; returning to Teyvat trails a few words behind.
+            const untranslateDelays = new Array<number>(words.length).fill(-1);
             for (let i = words.length - 1; i >= 0; i -= 1) {
               if (states[i] !== 2) continue;
               const delay = cursor * step;
+              untranslateDelays[i] = delay;
               cursor += 1;
               timers.push(window.setTimeout(() => setState(words[i], 1), delay));
-              lastEnd = delay;
+              lastEnd = Math.max(lastEnd, delay);
             }
 
-            const returnStart = cursor > 0 ? lastEnd + pause : 0;
-            cursor = 0;
+            const returnLead =
+              cursor > 0 ? Math.min(leadWords, cursor) * step : 0;
+            let returnCursor = 0;
             for (let i = words.length - 1; i >= 0; i -= 1) {
               if (states[i] === 0) continue;
-              const delay = returnStart + cursor * step;
-              cursor += 1;
+              let delay = returnLead + returnCursor * step;
+              if (untranslateDelays[i] >= 0) {
+                delay = Math.max(delay, untranslateDelays[i] + step);
+              }
+              returnCursor += 1;
               timers.push(window.setTimeout(() => setState(words[i], 0), delay));
-              lastEnd = delay;
+              lastEnd = Math.max(lastEnd, delay);
             }
           }
 
