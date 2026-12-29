@@ -5,18 +5,137 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../consts';
 
+interface ArticleMeta {
+  publishedTime: Date;
+  headline?: string;
+  section?: string;
+}
+
 interface Props {
   title?: string;
   description?: string;
   wide?: boolean;
+  image?: string;
+  imageAlt?: string;
+  article?: ArticleMeta;
+  structuredData?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const { title, description = SITE.description, wide = false } = Astro.props;
+const {
+  title,
+  description = SITE.description,
+  wide = false,
+  image,
+  imageAlt,
+  article,
+  structuredData,
+} = Astro.props;
 const pageTitle = title ? `${title} | ${SITE.title}` : SITE.homeTitle;
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const siteUrl = Astro.site ?? new URL('https://wangwiza.com');
+const rawPath = Astro.url.pathname.replace(/\/$/, '') || '/';
+const canonicalPath = rawPath === '/' ? '/' : `${rawPath}/`;
+const canonical = new URL(canonicalPath, siteUrl);
+const path = rawPath;
 const isHome = path === '/';
 const usesMincho = isHome || path === '/origins';
+
+const defaultImage = new URL('/og-default.png', siteUrl);
+const ogImage = image ? new URL(image, siteUrl) : defaultImage;
+const ogImageAlt = imageAlt ?? `${SITE.author} — Software Engineer`;
+const personId = new URL('/#person', siteUrl).href;
+const websiteId = new URL('/#website', siteUrl).href;
+const pageId = `${canonical.href}#webpage`;
+const siteRoot = new URL('/', siteUrl).href;
+const ogType = article ? 'article' : 'website';
+
+const person = {
+  '@type': 'Person',
+  '@id': personId,
+  name: SITE.author,
+  url: siteRoot,
+  description: SITE.description,
+  jobTitle: 'Software Engineer',
+  image: {
+    '@type': 'ImageObject',
+    url: defaultImage.href,
+    width: 1200,
+    height: 630,
+  },
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Montréal',
+    addressRegion: 'QC',
+    addressCountry: 'CA',
+  },
+  alumniOf: {
+    '@type': 'CollegeOrUniversity',
+    name: 'McGill University',
+  },
+  knowsAbout: [
+    'Software Engineering',
+    'Distributed Systems',
+    'Notification Systems',
+    'Machine Learning',
+    'MLOps',
+    'Robotics',
+  ],
+  sameAs: [SITE.github, SITE.linkedin],
+};
+
+const website = {
+  '@type': 'WebSite',
+  '@id': websiteId,
+  url: siteRoot,
+  name: SITE.title,
+  description: SITE.description,
+  inLanguage: 'en',
+  publisher: { '@id': personId },
+};
+
+const webPage = {
+  '@type': 'WebPage',
+  '@id': pageId,
+  url: canonical.href,
+  name: pageTitle,
+  description,
+  isPartOf: { '@id': websiteId },
+  about: { '@id': personId },
+  inLanguage: 'en',
+  primaryImageOfPage: {
+    '@type': 'ImageObject',
+    url: ogImage.href,
+    width: 1200,
+    height: 630,
+  },
+};
+
+const articleNode = article
+  ? {
+      '@type': 'BlogPosting',
+      '@id': `${canonical.href}#article`,
+      headline: article.headline ?? pageTitle,
+      description,
+      datePublished: article.publishedTime.toISOString(),
+      author: { '@id': personId },
+      publisher: { '@id': personId },
+      image: ogImage.href,
+      url: canonical.href,
+      mainEntityOfPage: { '@id': pageId },
+      isPartOf: { '@id': websiteId },
+      articleSection: article.section ?? 'Journal',
+      inLanguage: 'en',
+    }
+  : null;
+
+const extraNodes = structuredData
+  ? Array.isArray(structuredData)
+    ? structuredData
+    : [structuredData]
+  : [];
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [person, website, webPage, ...(articleNode ? [articleNode] : []), ...extraNodes],
+}).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
@@ -26,7 +145,34 @@ const usesMincho = isHome || path === '/origins';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
     <link rel="canonical" href={canonical} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:locale" content="en_CA" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:image" content={ogImage.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    {
+      article && (
+        <>
+          <meta property="article:published_time" content={article.publishedTime.toISOString()} />
+          <meta property="article:author" content={SITE.author} />
+          {article.section && <meta property="article:section" content={article.section} />}
+        </>
+      )
+    }
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage.href} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+    <script type="application/ld+json" set:html={jsonLd} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <ClientRouter />

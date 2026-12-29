@@ -6,7 +6,7 @@ import { getJournalPosts } from '../../utils/content';
 const posts = await getJournalPosts();
 ---
 
-<BaseLayout title="journal" description="Notes, write-ups, and things I'm learning.">
+<BaseLayout title="Journal" description="Engineering notes, write-ups, and things William Wang is learning while building software systems.">
   <h1>journal</h1>
 
   {posts.length === 0 ? <p>No entries yet.</p> : <JournalList posts={posts} />}

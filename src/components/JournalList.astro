@@ -20,11 +20,11 @@ const { posts, headingLevel = 2 } = Astro.props;
           </time>
           {headingLevel === 3 ? (
             <h3>
-              <a href={`/journal/${post.id}`}>{post.data.title}</a>
+              <a href={`/journal/${post.id}/`}>{post.data.title}</a>
             </h3>
           ) : (
             <h2>
-              <a href={`/journal/${post.id}`}>{post.data.title}</a>
+              <a href={`/journal/${post.id}/`}>{post.data.title}</a>
             </h2>
           )}
         </article>

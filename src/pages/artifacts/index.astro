@@ -37,7 +37,7 @@ const professional = artifacts.filter((artifact) => artifact.data.category === '
 const targetFor = (artifact: (typeof artifacts)[number]) => {
   if (artifact.data.url) return { href: artifact.data.url, external: true };
   if (artifact.data.repo) return { href: artifact.data.repo, external: true };
-  return { href: `/artifacts/${artifact.id}`, external: false };
+  return { href: `/artifacts/${artifact.id}/`, external: false };
 };
 
 const personalEntries = personal.map((artifact) => ({
@@ -58,8 +58,13 @@ const externalAttrs = (external: boolean) =>
   external ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 ---
 
-<BaseLayout title="artifacts" description="Professional and personal projects." wide>
+<BaseLayout
+  title="Artifacts"
+  description="Software engineering projects and experience by William Wang — notification systems, ML infrastructure, and personal builds."
+  wide
+>
   <div class="artifacts-page" data-artifacts-page>
+    <h1 class="visually-hidden">Artifacts by William Wang</h1>
     {
       !hasArtifacts ? (
         <p>No artifacts yet.</p>
@@ -179,6 +184,18 @@ const externalAttrs = (external: boolean) =>
 <style>
   .artifacts-page {
     width: 100%;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .artifacts-layout {

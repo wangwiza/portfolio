@@ -2,15 +2,16 @@
 import AnimatedTitle from './AnimatedTitle.astro';
 
 const links = [
-  { href: '/artifacts', label: 'artifacts' },
-  { href: '/journal', label: 'journal' },
-  { href: '/origins', label: 'origins' },
+  { href: '/artifacts/', label: 'artifacts' },
+  { href: '/journal/', label: 'journal' },
+  { href: '/origins/', label: 'origins' },
 ];
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 
 function isActive(href: string): boolean {
-  return path === href || path.startsWith(`${href}/`);
+  const target = href.replace(/\/+$/, '') || '/';
+  return path === target || path.startsWith(`${target}/`);
 }
 ---
 
@@ -326,8 +327,12 @@ function isActive(href: string): boolean {
     for (const link of document.querySelectorAll<HTMLAnchorElement>('header nav a[href]')) {
       const href = link.getAttribute('href');
       if (!href) continue;
-      if (path === href || path.startsWith(`${href}/`)) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
+      const target = href.replace(/\/+$/, '') || '/';
+      if (path === target || path.startsWith(`${target}/`)) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
     }
   }
 

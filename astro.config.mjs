@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 
 const externalLinksPlugin = {
@@ -18,6 +19,8 @@ const externalLinksPlugin = {
 // https://astro.build/config
 export default defineConfig({
   site: 'https://wangwiza.com',
+  trailingSlash: 'always',
+  integrations: [sitemap()],
   markdown: {
     processor: satteri({
       hastPlugins: [externalLinksPlugin],

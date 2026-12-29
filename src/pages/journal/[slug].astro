@@ -1,7 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { render } from 'astro:content';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getJournalPosts } from '../../utils/content';
 import { formatDate } from '../../utils/date';
@@ -21,12 +21,28 @@ interface Props {
 const { post } = Astro.props;
 const { title, description, pubDate, cover, coverAlt } = post.data;
 const { Content } = await render(post);
+const coverImage = cover
+  ? await getImage({
+      src: cover,
+      width: 1200,
+      height: 630,
+      fit: 'cover',
+      format: 'jpg',
+      quality: 82,
+    })
+  : undefined;
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout
+  title={title}
+  description={description}
+  image={coverImage?.src}
+  imageAlt={coverImage ? coverAlt ?? title : undefined}
+  article={{ publishedTime: pubDate, headline: title, section: 'Journal' }}
+>
   <article>
     <header>
-      <p><a href="/journal">Journal</a></p>
+      <p><a href="/journal/">Journal</a></p>
       <h1>{title}</h1>
       <p>
         <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
@@ -46,6 +62,6 @@ const { Content } = await render(post);
 
     <Content />
 
-    <p><a href="/journal">&larr; All journal entries</a></p>
+    <p><a href="/journal/">&larr; All journal entries</a></p>
   </article>
 </BaseLayout>

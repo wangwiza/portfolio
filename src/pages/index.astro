@@ -95,10 +95,10 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
       <section class="bio" aria-labelledby="bio-heading">
         <div class="section-heading">
           <h2 id="bio-heading">about</h2>
-          <a href="/origins">more about me &rarr;</a>
+          <a href="/origins/">more about me &rarr;</a>
         </div>
         <p>
-          Hello, I'm Will. I'm an <a class="about-term" href="/artifacts">engineer</a>, a <button type="button" class="about-term" data-about-trigger="musician" aria-expanded="false" aria-controls="about-media-musician">musician</button>, and an <button type="button" class="about-term" data-about-trigger="artist" aria-expanded="false" aria-controls="about-media-artist">artist</button> based in Montréal. 
+          Hello, I'm Will. I'm an <a class="about-term" href="/artifacts/">engineer</a>, a <button type="button" class="about-term" data-about-trigger="musician" aria-expanded="false" aria-controls="about-media-musician">musician</button>, and an <button type="button" class="about-term" data-about-trigger="artist" aria-expanded="false" aria-controls="about-media-artist">artist</button> based in Montréal. 
         </p>
         <p>
           Recently, I've worked on large-scale notification systems at Patreon and Amazon, helping deliver push/email/feed notifications to millions of users worldwide. Previously, I've also worked in MLOps at Desjardins, training, deploying, and monitoring models that save millions of dollars each year.
@@ -151,14 +151,14 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
       <section class="selected" aria-labelledby="selected-heading">
         <div class="section-heading">
           <h2 id="selected-heading">selected work</h2>
-          <a href="/artifacts">all artifacts &rarr;</a>
+          <a href="/artifacts/">all artifacts &rarr;</a>
         </div>
         <ol class="work-list">
           {selectedWork.map((work, index) => (
           <li class="work-item">
             <a
               class="work-row"
-              href={`/artifacts/${work.id}`}
+              href={`/artifacts/${work.id}/`}
               aria-describedby={work.overview ? `work-preview-${work.id}` : undefined}
             >
               <span class="work-index">{String(index + 1).padStart(2, '0')}</span>
@@ -182,7 +182,7 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
       <section class="recent" aria-labelledby="recent-heading">
         <div class="section-heading">
           <h2 id="recent-heading">recent journal</h2>
-          <a href="/journal">all entries &rarr;</a>
+          <a href="/journal/">all entries &rarr;</a>
         </div>
         {
         recentPosts.length === 0 ? (
