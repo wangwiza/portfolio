@@ -1,16 +1,10 @@
 ---
 title: "Patreon"
-description: "Software Engineer Intern — notification infrastructure, reliability tooling, and testing systems."
 category: professional
-pubDate: 2026-08-01
-tags:
-  - distributed systems
-  - dynamodb
-  - aws
-  - python
-  - react
-  - datadog
-  - sentry
+sector: Creator Economy
+position: Software Engineer Intern
+startDate: 2026-05-01
+endDate: 2026-08-31
 ---
 
 Software Engineer Intern at Patreon from May to August 2026 in San Francisco, CA.

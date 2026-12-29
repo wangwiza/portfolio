@@ -1,12 +1,10 @@
 ---
 title: "arduino circuits"
-description: "Learning C++ basics through Arduino circuits."
 category: personal
-pubDate: 2022-09-09
-tags:
-  - cpp
-  - arduino
-  - electronics
+priority: 4
+sector: Embedded Systems
+startDate: 2022-09-09
+endDate: 2022-09-09
 repo: https://github.com/wangwiza/arduino-circuits
 ---
 

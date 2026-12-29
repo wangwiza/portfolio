@@ -2,14 +2,19 @@
 import type { CollectionEntry } from 'astro:content';
 import { Image } from 'astro:assets';
 import ImageFallback from './ImageFallback.astro';
-import { formatMonthYear } from '../utils/date';
+import { formatYearRange } from '../utils/date';
 
 interface Props {
   artifact: CollectionEntry<'artifacts'>;
 }
 
 const { artifact } = Astro.props;
-const { title, description, pubDate, tags, cover, coverAlt } = artifact.data;
+const { title, category, sector, startDate, endDate, cover, coverAlt } = artifact.data;
+const position = category === 'professional' ? artifact.data.position : null;
+const meta =
+  category === 'professional'
+    ? `${position} · ${formatYearRange(startDate, endDate)}`
+    : sector;
 const href = `/artifacts/${artifact.id}`;
 ---
 
@@ -30,19 +35,7 @@ const href = `/artifacts/${artifact.id}`;
   </div>
   <div class="artifact-body">
     <h2><a href={href}>{title}</a></h2>
-    <p class="artifact-date">
-      {pubDate ? <time datetime={pubDate.toISOString()}>{formatMonthYear(pubDate)}</time> : 'undated'}
-    </p>
-    <p>{description}</p>
-    {
-      tags.length > 0 && (
-        <ul class="artifact-tags">
-          {tags.map((tag) => (
-            <li>{tag}</li>
-          ))}
-        </ul>
-      )
-    }
+    <p class="artifact-meta">{meta}</p>
   </div>
 </article>
 
@@ -96,24 +89,8 @@ const href = `/artifacts/${artifact.id}`;
     margin: 0;
   }
 
-  .artifact-date {
+  .artifact-meta {
     font-size: 0.8rem;
     color: color-mix(in srgb, CanvasText 65%, transparent);
-  }
-
-  .artifact-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: auto 0 0;
-    padding: 0.4rem 0 0;
-    list-style: none;
-    font-size: 0.8rem;
-    color: color-mix(in srgb, CanvasText 65%, transparent);
-  }
-
-  .artifact-tags li {
-    padding: 0.1rem 0.45rem;
-    border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
   }
 </style>

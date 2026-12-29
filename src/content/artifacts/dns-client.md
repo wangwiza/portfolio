@@ -1,13 +1,10 @@
 ---
-title: "DNS client"
-description: "Command-line DNS querying tool written in Python."
+title: "dns client"
 category: personal
-pubDate: 2024-09-26
-tags:
-  - python
-  - dns
-  - networking
-  - cli
+priority: 70
+sector: Developer Tools
+startDate: 2024-09-26
+endDate: 2024-09-26
 repo: https://github.com/wangwiza/dns-client
 ---
 

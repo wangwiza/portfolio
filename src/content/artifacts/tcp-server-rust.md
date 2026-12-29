@@ -1,14 +1,10 @@
 ---
-title: "tcp server (Rust)"
-description: "Concurrent (async) TCP server written in Rust."
+title: "tcp server"
 category: personal
-pubDate: 2025-08-08
-tags:
-  - rust
-  - tokio
-  - rayon
-  - concurrency
-  - tcp
+priority: 90
+sector: Developer Tools
+startDate: 2025-08-08
+endDate: 2025-08-08
 repo: https://github.com/wangwiza/tcp-server-rust
 ---
 

@@ -1,15 +1,10 @@
 ---
-title: "MCSS website"
-description: "Official website for the McGill Chinese Students’ Society, built as a Vue 3 single-page application."
+title: "mcss website"
 category: personal
-pubDate: 2023-05-02
-tags:
-  - vue
-  - vite
-  - threejs
-  - pinia
-  - cloudinary
-  - javascript
+priority: 15
+sector: Education
+startDate: 2023-05-02
+endDate: 2023-05-02
 repo: https://github.com/wangwiza/mcss-website-v2
 url: "https://mcss.ca/"
 ---

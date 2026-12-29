@@ -1,12 +1,10 @@
 ---
 title: "advent of code 2026"
-description: "Advent of Code 2026 solutions in Rust."
 category: personal
-pubDate: 2026-12-09
-tags:
-  - rust
-  - advent of code
-  - algorithms
+priority: 30
+sector: Education
+startDate: 2026-12-09
+endDate: 2026-12-09
 repo: https://github.com/wangwiza/advent-of-code-2026
 ---
 

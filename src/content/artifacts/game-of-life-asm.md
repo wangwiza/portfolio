@@ -1,15 +1,10 @@
 ---
-title: "game of life (ARMv7 assembly)"
-description: "Conway's Game of Life implemented from scratch for bare-metal ARMv7."
+title: "asm game of life"
 category: personal
-pubDate: 2024-12-19
-tags:
-  - assembly
-  - armv7
-  - bare metal
-  - game of life
-  - vga
-  - ps2
+priority: 60
+sector: Embedded Systems
+startDate: 2024-12-19
+endDate: 2024-12-19
 repo: https://github.com/wangwiza/game-of-life-asm
 ---
 

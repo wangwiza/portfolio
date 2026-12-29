@@ -8,9 +8,10 @@ import { SITE } from '../consts';
 interface Props {
   title?: string;
   description?: string;
+  wide?: boolean;
 }
 
-const { title, description = SITE.description } = Astro.props;
+const { title, description = SITE.description, wide = false } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
@@ -850,7 +851,7 @@ const usesMincho = isHome || path === '/origins';
   </head>
   <body>
     <Header />
-    <main class={isHome ? 'home-main' : 'page-main'}>
+    <main class={isHome ? 'home-main' : wide ? 'page-main page-main-wide' : 'page-main'}>
       <slot />
     </main>
     <Footer />
@@ -977,6 +978,11 @@ const usesMincho = isHome || path === '/origins';
     width: 100%;
     max-width: 48rem;
     margin-inline: auto;
+  }
+
+  .page-main-wide {
+    max-width: none;
+    padding-inline: clamp(1rem, 2.5vw, 3rem);
   }
 
   .home-main {

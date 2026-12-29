@@ -1,14 +1,10 @@
 ---
-title: "matching engine (C++)"
-description: "High-performance, low-latency financial order matching engine written in modern C++."
+title: "matching engines"
 category: personal
-pubDate: 2025-03-08
-tags:
-  - cpp
-  - concurrency
-  - matching engine
-  - unix sockets
-  - systems
+priority: 100
+sector: FinTech
+startDate: 2025-03-08
+endDate: 2025-03-08
 repo: https://github.com/wangwiza/matching-engine-cpp
 ---
 

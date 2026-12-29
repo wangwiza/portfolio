@@ -1,14 +1,10 @@
 ---
 title: "fourier transform"
-description: "Image manipulation and analysis with 2D FFT in Python."
 category: personal
-pubDate: 2024-11-18
-tags:
-  - python
-  - fft
-  - numpy
-  - opencv
-  - image processing
+priority: 50
+sector: Image Processing
+startDate: 2024-11-18
+endDate: 2024-11-18
 repo: https://github.com/wangwiza/fourier-transform
 ---
 

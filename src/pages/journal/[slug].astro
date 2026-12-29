@@ -19,7 +19,7 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const { title, description, pubDate, tags, cover, coverAlt } = post.data;
+const { title, description, pubDate, cover, coverAlt } = post.data;
 const { Content } = await render(post);
 ---
 
@@ -31,15 +31,6 @@ const { Content } = await render(post);
       <p>
         <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
       </p>
-      {
-        tags.length > 0 && (
-          <ul>
-            {tags.map((tag) => (
-              <li>{tag}</li>
-            ))}
-          </ul>
-        )
-      }
     </header>
 
     {

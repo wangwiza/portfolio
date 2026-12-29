@@ -1,14 +1,10 @@
 ---
 title: "Desjardins Group"
-description: "Software Engineer Intern — MLOps, Azure ML pipelines, and privacy-focused automation."
 category: professional
-pubDate: 2024-12-01
-tags:
-  - azure
-  - mlops
-  - azure ml
-  - azure data factory
-  - privacy
+sector: Financial Services
+position: Software Engineer Intern
+startDate: 2024-05-01
+endDate: 2024-12-31
 ---
 
 Software Engineer Intern at Desjardins Group from May to December 2024 in Montréal, QC.

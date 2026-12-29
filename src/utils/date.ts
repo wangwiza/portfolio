@@ -9,12 +9,6 @@ export function formatDate(date: Date): string {
   return formatter.format(date);
 }
 
-const monthFormatter = new Intl.DateTimeFormat('en-US', {
-  year: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
-
-export function formatMonthYear(date: Date): string {
-  return monthFormatter.format(date);
+export function formatYearRange(startDate: Date, endDate: Date): string {
+  return `${startDate.getUTCFullYear()}-${endDate.getUTCFullYear()}`;
 }

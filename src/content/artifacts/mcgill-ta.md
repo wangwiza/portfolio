@@ -1,13 +1,10 @@
 ---
 title: "McGill University"
-description: "Computer Science Teaching Assistant — C programming and autograded exercises."
 category: professional
-pubDate: 2026-04-01
-tags:
-  - teaching
-  - c
-  - computer science
-  - mcgill
+sector: Education
+position: Computer Science Teaching Assistant
+startDate: 2026-01-01
+endDate: 2026-04-30
 ---
 
 Computer Science Teaching Assistant at McGill University from January to April 2026 in Montréal, QC.

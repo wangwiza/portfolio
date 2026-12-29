@@ -1,15 +1,11 @@
 ---
 title: "genshin network"
-description: "Network analysis of characters from Genshin Impact."
 category: personal
-pubDate: 2023-12-19
-tags:
-  - python
-  - selenium
-  - beautifulsoup
-  - pandas
-  - flask
-  - network analysis
+priority: 40
+featured: true
+sector: Gaming
+startDate: 2023-12-19
+endDate: 2023-12-19
 repo: https://github.com/wangwiza/genshin-network
 url: "https://wangwiza.github.io/genshin-network/"
 ---

@@ -5,12 +5,8 @@ import JournalList from '../components/JournalList.astro';
 import { getArtifacts, getJournalPosts } from '../utils/content';
 import heroImage from '../assets/home/hero.jpg';
 
-const featuredSlugs = ['decide-cv', 'p5r-animator', 'genshin-network'];
 const artifacts = await getArtifacts();
-const featuredArtifacts = featuredSlugs.flatMap((slug) => {
-  const artifact = artifacts.find((entry) => entry.id === slug);
-  return artifact ? [artifact] : [];
-});
+const featuredArtifacts = artifacts.filter((artifact) => artifact.data.featured);
 const recentPosts = (await getJournalPosts()).slice(0, 3);
 ---
 
@@ -55,14 +51,7 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
                 <h3>
                   <a href={`/artifacts/${artifact.id}`}>{artifact.data.title}</a>
                 </h3>
-                <p>{artifact.data.description}</p>
-                {artifact.data.tags.length > 0 && (
-                  <ul class="tags" aria-label="Tags">
-                    {artifact.data.tags.map((tag) => (
-                      <li>{tag}</li>
-                    ))}
-                  </ul>
-                )}
+                <p class="featured-sector">{artifact.data.sector}</p>
               </article>
             ))}
           </div>
@@ -119,9 +108,9 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
     grid-row: 1;
     position: sticky;
     top: 4.5rem;
-    align-self: start;
+    align-self: center;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     text-align: center;
   }
@@ -144,15 +133,6 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
     display: block;
     width: min(100%, 19rem);
     height: auto;
-  }
-
-  .hero-text > p {
-    margin: 0;
-    width: 100%;
-    max-width: 18rem;
-    font-size: clamp(0.95rem, 1.2vw, 1.1rem);
-    line-height: 1.4;
-    text-wrap: balance;
   }
 
   .home-sections {
@@ -250,20 +230,11 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
     text-wrap: pretty;
   }
 
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
+  .featured-sector {
     margin: auto 0 0;
-    padding: 0.4rem 0 0;
-    list-style: none;
+    padding-top: 0.4rem;
     font-size: 0.78rem;
     color: color-mix(in srgb, CanvasText 65%, transparent);
-  }
-
-  .tags li {
-    padding: 0.1rem 0.45rem;
-    border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
   }
 
   .recent > p {
@@ -294,11 +265,6 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
 
     .hero-image {
       width: min(60vw, 18rem);
-    }
-
-    .hero-text > p {
-      max-width: 22rem;
-      font-size: 1.05rem;
     }
 
     .home-sections {

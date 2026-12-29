@@ -1,15 +1,10 @@
 ---
-title: "Amazon"
-description: "Software Engineer Intern — email delivery infrastructure and event-driven notification systems."
+title: "Amazon Ring"
 category: professional
-pubDate: 2025-08-01
-tags:
-  - aws
-  - java
-  - distributed systems
-  - sqs
-  - ses
-  - ecs
+sector: Smart Home
+position: Software Engineer Intern
+startDate: 2025-05-01
+endDate: 2025-08-31
 ---
 
 Software Engineer Intern at Amazon from May to August 2025 in Toronto, ON.

@@ -11,7 +11,5 @@ export async function getJournalPosts(): Promise<CollectionEntry<'journal'>[]> {
 
 export async function getArtifacts(): Promise<CollectionEntry<'artifacts'>[]> {
   const artifacts = await getCollection('artifacts', isPublished);
-  return artifacts.sort(
-    (a, b) => (b.data.pubDate?.valueOf() ?? 0) - (a.data.pubDate?.valueOf() ?? 0),
-  );
+  return artifacts.sort((a, b) => b.data.startDate.valueOf() - a.data.startDate.valueOf());
 }

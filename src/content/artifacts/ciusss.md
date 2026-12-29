@@ -1,14 +1,10 @@
 ---
 title: "CIUSSS du Nord-de-l'Île-de-Montréal"
-description: "Software Engineer Intern — healthcare data automation and legacy system modernization."
 category: professional
-pubDate: 2023-08-01
-tags:
-  - python
-  - mssql
-  - soap
-  - healthcare
-  - automation
+sector: Healthcare
+position: Software Engineer Intern
+startDate: 2023-05-01
+endDate: 2023-08-31
 ---
 
 Software Engineer Intern at CIUSSS du Nord-de-l'Île-de-Montréal from May to August 2023 in Montréal, QC.

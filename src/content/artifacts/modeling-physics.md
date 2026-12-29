@@ -1,13 +1,10 @@
 ---
 title: "modeling physics"
-description: "Interactive physics simulations built with VPython."
 category: personal
-pubDate: 2022-09-06
-tags:
-  - python
-  - vpython
-  - physics
-  - simulation
+priority: 2
+sector: Education
+startDate: 2022-09-06
+endDate: 2022-09-06
 repo: https://github.com/wangwiza/modeling-physics
 ---
 

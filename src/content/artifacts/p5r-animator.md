@@ -1,13 +1,11 @@
 ---
 title: "p5r animator"
-description: "Create Persona 5 Royal style dialogue animations and memes."
 category: personal
-pubDate: 2026-11-19
-tags:
-  - typescript
-  - animation
-  - memes
-  - persona 5 royal
+priority: 10
+featured: true
+sector: Gaming
+startDate: 2026-11-19
+endDate: 2026-11-19
 repo: https://github.com/wangwiza/p5r-animator
 url: "https://wangwiza.github.io/p5r-animator/"
 ---

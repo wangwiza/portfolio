@@ -1,15 +1,11 @@
 ---
-title: "DECIDE-CV: Type 2 Diabetes ML Pipeline"
-description: "Clinical machine learning pipeline for Type 2 diabetes research."
+title: "decide-cv"
 category: personal
-pubDate: 2026-01-01
-tags:
-  - databricks
-  - pyspark
-  - pytorch
-  - mlflow
-  - bigquery
-  - github actions
+priority: 80
+featured: true
+sector: HealthTech
+startDate: 2026-01-01
+endDate: 2026-04-30
 url: "https://www.boehringer-ingelheim.com/ca/partnering/human-health-partnering/partnering-interests/quebec/decide-cv-program"
 urlLabel: Program page
 ---

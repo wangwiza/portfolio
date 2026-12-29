@@ -1,14 +1,10 @@
 ---
 title: "roombuild"
-description: "Unity 3D game about placing down furniture as a bear."
 category: personal
-pubDate: 2024-01-20
-tags:
-  - unity
-  - csharp
-  - blender
-  - game
-  - 3d
+priority: 3
+sector: Gaming
+startDate: 2024-01-20
+endDate: 2024-01-20
 repo: https://github.com/wangwiza/roombuild
 ---
 

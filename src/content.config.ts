@@ -9,7 +9,6 @@ const journal = defineCollection({
       title: z.string(),
       description: z.string(),
       pubDate: z.coerce.date(),
-      tags: z.array(z.string()).default([]),
       draft: z.boolean().default(false),
       cover: image().optional(),
       coverAlt: z.string().optional(),
@@ -18,20 +17,32 @@ const journal = defineCollection({
 
 const artifacts = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/artifacts' }),
-  schema: ({ image }) =>
-    z.object({
+  schema: ({ image }) => {
+    const base = z.object({
       title: z.string(),
-      description: z.string(),
-      category: z.enum(['professional', 'personal']),
-      pubDate: z.coerce.date().optional(),
-      tags: z.array(z.string()).default([]),
+      sector: z.string(),
+      startDate: z.coerce.date(),
+      endDate: z.coerce.date(),
+      featured: z.boolean().default(false),
       draft: z.boolean().default(false),
       cover: image().optional(),
       coverAlt: z.string().optional(),
       repo: z.url().optional(),
       url: z.url().optional(),
       urlLabel: z.string().optional(),
-    }),
+    });
+
+    return z.discriminatedUnion('category', [
+      base.extend({
+        category: z.literal('personal'),
+        priority: z.number().int(),
+      }),
+      base.extend({
+        category: z.literal('professional'),
+        position: z.string(),
+      }),
+    ]);
+  },
 });
 
 export const collections = { journal, artifacts };

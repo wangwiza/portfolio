@@ -1,12 +1,10 @@
 ---
 title: "advent of code 2024"
-description: "Advent of Code 2024 solutions in Python."
 category: personal
-pubDate: 2024-12-03
-tags:
-  - python
-  - advent of code
-  - algorithms
+priority: 20
+sector: Education
+startDate: 2024-12-03
+endDate: 2024-12-03
 repo: https://github.com/wangwiza/advent-of-code-2024
 ---
 

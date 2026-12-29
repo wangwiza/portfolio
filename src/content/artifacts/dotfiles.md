@@ -1,14 +1,10 @@
 ---
 title: "dotfiles"
-description: "I use Arch Linux btw."
 category: personal
-pubDate: 2026-11-22
-tags:
-  - lua
-  - shell
-  - css
-  - linux
-  - dotfiles
+priority: 5
+sector: Developer Tools
+startDate: 2026-11-22
+endDate: 2026-11-22
 repo: https://github.com/wangwiza/dotfiles
 ---
 
