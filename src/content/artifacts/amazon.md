@@ -1,5 +1,5 @@
 ---
-title: "Amazon Ring"
+title: "Amazon"
 category: professional
 sector: Smart Home
 position: Software Engineer Intern
