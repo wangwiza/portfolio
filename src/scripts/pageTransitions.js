@@ -28,15 +28,16 @@
   );
   const DUST_WEIGHTS = [1, 1, 0.95, 0.85, 0.85, 0.5, 0.5, 0.5, 0.5];
   const DUST_TOTAL_WEIGHT = DUST_WEIGHTS.reduce((sum, value) => sum + value, 0);
-  const MIN_PARTICLES = 90;
-  const MAX_PARTICLES = 360;
   const NEW_FADE_MS = 500;
   // Delay between the old page dissolving and the new page fading in.
-  const SWAP_DELAY_MS = 180;
-  // Lower = denser dust. Approximate viewport area (px²) per dissolve glyph.
-  const PARTICLE_AREA_PER_GLYPH = 500;
-  const AMBIENT_MIN = 22;
-  const AMBIENT_MAX = 42;
+  const SWAP_DELAY_MS = 250;
+  // Lower = denser dust. Effective visible element area (px²) per dissolve glyph.
+  const PARTICLE_AREA_PER_GLYPH = 1000;
+  // Painted surfaces are large and overlap other content, so they emit dust
+  // less densely than text and images at the same size.
+  const PARTICLE_DENSITY = { text: 1, image: 0.5, surface: 0 };
+  const AMBIENT_MIN = 1000;
+  const AMBIENT_MAX = 1000;
   const AMBIENT_FADE_OUT_MS = 900;
   const PUSH_RADIUS = 120;
 
@@ -88,37 +89,20 @@
       }
       return style;
     };
-    const buckets = {
-      text: { sources: [], total: 0 },
-      image: { sources: [], total: 0 },
-      surface: { sources: [], total: 0 },
-    };
-    const addSource = (rect, type, extra) => {
+    const clipRect = (rect) => {
       const left = Math.max(0, rect.left);
       const top = Math.max(0, rect.top);
       const right = Math.min(vw, rect.right);
       const bottom = Math.min(vh, rect.bottom);
       const width = right - left;
       const height = bottom - top;
-      if (width < 2 || height < 2) return;
-      const area = Math.min(width * height, 180000);
-      const factor = type === 'text' ? 1 : type === 'image' ? 1 : 0.14;
-      const weight = area * factor;
-      if (weight <= 0) return;
-      const bucket = buckets[type];
-      bucket.total += weight;
-      bucket.sources.push({
-        left,
-        top,
-        width,
-        height,
-        type,
-        weight,
-        cumulative: bucket.total,
-        ...(extra || {}),
-      });
+      if (width < 2 || height < 2) return null;
+      return { left, top, width, height, area: width * height };
     };
 
+    // Collect direct text rects by their parent element so each element gets a
+    // single particle count regardless of how many text nodes or lines it has.
+    const textByElement = new Map();
     for (const root of roots) {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       let node = walker.nextNode();
@@ -131,57 +115,118 @@
             if (style.display !== 'none' && style.visibility !== 'hidden') {
               const range = document.createRange();
               range.selectNodeContents(node);
-              const rects = range.getClientRects();
-              const color = isTransparentColor(style.color) ? null : style.color;
-              const fontSize = parseFloat(style.fontSize) || 16;
-              for (const rect of rects) addSource(rect, 'text', { color, fontSize });
-
+              const rects = [];
+              for (const rect of range.getClientRects()) {
+                const clipped = clipRect(rect);
+                if (clipped) rects.push(clipped);
+              }
+              if (rects.length) {
+                let entry = textByElement.get(parent);
+                if (!entry) {
+                  entry = {
+                    rects: [],
+                    color: isTransparentColor(style.color) ? null : style.color,
+                    fontSize: parseFloat(style.fontSize) || 16,
+                  };
+                  textByElement.set(parent, entry);
+                }
+                entry.rects.push(...rects);
+              }
             }
           }
         }
         node = walker.nextNode();
       }
+    }
 
-      for (const el of root.querySelectorAll('img, svg')) {
-        if (el.closest('script, style, noscript, template')) continue;
-        const style = styleFor(el);
-        if (style.display === 'none' || style.visibility === 'hidden') continue;
-        addSource(el.getBoundingClientRect(), 'image', null);
-      }
-
+    const sources = [];
+    for (const root of roots) {
       for (const el of root.querySelectorAll('*')) {
-        const tag = el.tagName;
-        if (tag === 'IMG' || tag === 'SVG' || el.closest('svg')) continue;
+        if (el.closest('script, style, noscript, template')) continue;
+        const isSvg = el.tagName.toLowerCase() === 'svg';
+        const svgAncestor = el.closest('svg');
+        if (svgAncestor && svgAncestor !== el) continue;
+        const isImage = el.tagName === 'IMG' || isSvg;
         const style = styleFor(el);
         if (style.display === 'none' || style.visibility === 'hidden') continue;
-        const hasBg = !isTransparentColor(style.backgroundColor);
-        const hasBorder =
-          parseFloat(style.borderTopWidth) > 0 ||
-          parseFloat(style.borderRightWidth) > 0 ||
-          parseFloat(style.borderBottomWidth) > 0 ||
-          parseFloat(style.borderLeftWidth) > 0;
-        if (!hasBg && !hasBorder && tag !== 'HR') continue;
-        addSource(el.getBoundingClientRect(), 'surface', null);
+
+        const text = textByElement.get(el);
+        let hasSurface = false;
+        if (!isImage) {
+          const hasBg = !isTransparentColor(style.backgroundColor);
+          const hasBorder =
+            parseFloat(style.borderTopWidth) > 0 ||
+            parseFloat(style.borderRightWidth) > 0 ||
+            parseFloat(style.borderBottomWidth) > 0 ||
+            parseFloat(style.borderLeftWidth) > 0;
+          hasSurface = hasBg || hasBorder || el.tagName === 'HR';
+        }
+        if (!isImage && !text && !hasSurface) continue;
+
+        const box = clipRect(el.getBoundingClientRect());
+        let type;
+        let rects;
+        if (isImage) {
+          type = 'image';
+          rects = box ? [box] : [];
+        } else if (text) {
+          type = 'text';
+          rects = hasSurface && box ? [box] : text.rects;
+        } else {
+          type = 'surface';
+          rects = box ? [box] : [];
+        }
+        if (!rects.length) continue;
+
+        const area = rects.reduce((sum, rect) => sum + rect.area, 0);
+        if (area <= 0) continue;
+        sources.push({
+          type,
+          rects,
+          area,
+          color: text ? text.color : null,
+          fontSize: text ? text.fontSize : 16,
+        });
       }
     }
 
-    const active = ['text', 'image', 'surface'].filter(
-      (type) => buckets[type].sources.length > 0,
-    );
-    if (!active.length) {
-      addSource({ left: 0, top: 0, right: vw, bottom: vh }, 'surface', null);
-      active.push('surface');
+    if (!sources.length) {
+      const box = clipRect({ left: 0, top: 0, right: vw, bottom: vh });
+      if (box) {
+        sources.push({
+          type: 'surface',
+          rects: [box],
+          area: box.area,
+          color: null,
+          fontSize: 16,
+        });
+      }
     }
-    return { buckets, active };
+    return sources;
   };
 
-  const sampleSource = (bucket) => {
-    if (!bucket.sources.length || bucket.total <= 0) return null;
-    const target = Math.random() * bucket.total;
-    for (const item of bucket.sources) {
-      if (target <= item.cumulative) return item;
+  const particleCountFor = (source) => {
+    const exact =
+      (source.area * PARTICLE_DENSITY[source.type]) / PARTICLE_AREA_PER_GLYPH;
+    const whole = Math.floor(exact);
+    const fraction = exact - whole;
+    return whole + (Math.random() < fraction ? 1 : 0);
+  };
+
+  const sampleSourcePoint = (source) => {
+    let target = Math.random() * source.area;
+    let rect = source.rects[source.rects.length - 1];
+    for (const candidate of source.rects) {
+      if (target < candidate.area) {
+        rect = candidate;
+        break;
+      }
+      target -= candidate.area;
     }
-    return bucket.sources[bucket.sources.length - 1];
+    return {
+      x: rect.left + Math.random() * rect.width,
+      y: rect.top + Math.random() * rect.height,
+    };
   };
 
   const ambientState = {
@@ -288,42 +333,16 @@
   window.__clearDustLayer = clearDustLayer;
 
   const buildDust = (layer) => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const area = vw * vh;
-    const count = Math.max(
-      MIN_PARTICLES,
-      Math.min(MAX_PARTICLES, Math.round(area / PARTICLE_AREA_PER_GLYPH)),
-    );
-    const source = collectDustSources();
+    const sources = collectDustSources();
     const palette = readDustPalette();
     const fragment = document.createDocumentFragment();
     const spans = [];
     let maxEnd = 0;
 
-    const shares = { text: 0.5, image: 0.35, surface: 0.15 };
-    const totalShare = source.active.reduce((sum, type) => sum + shares[type], 0);
-    const allocations = {};
-    let assigned = 0;
-    for (const type of source.active) {
-      const amount = Math.floor((count * shares[type]) / totalShare);
-      allocations[type] = amount;
-      assigned += amount;
-    }
-    let extraIndex = 0;
-    while (assigned < count) {
-      allocations[source.active[extraIndex % source.active.length]] += 1;
-      assigned += 1;
-      extraIndex += 1;
-    }
-
-    for (const type of source.active) {
-      const bucket = source.buckets[type];
-      for (let i = 0; i < allocations[type]; i += 1) {
-        const src = sampleSource(bucket);
-        if (!src) break;
-        const x = src.left + Math.random() * src.width;
-        const y = src.top + Math.random() * src.height;
+    for (const source of sources) {
+      const count = particleCountFor(source);
+      for (let i = 0; i < count; i += 1) {
+        const { x, y } = sampleSourcePoint(source);
         const glyph = pickGlyph();
         const heavy =
           glyph === DUST_GLYPHS[5] ||
@@ -331,8 +350,8 @@
           glyph === DUST_GLYPHS[7] ||
           glyph === DUST_GLYPHS[8];
         let baseSize;
-        if (src.type === 'text') {
-          baseSize = Math.min(18, Math.max(8, (src.fontSize || 16) * 0.55));
+        if (source.type === 'text') {
+          baseSize = Math.min(18, Math.max(8, (source.fontSize || 16) * 0.55));
         } else {
           baseSize = rand(8, 14);
         }
@@ -346,7 +365,7 @@
         const rotation = rand(-65, 65);
         const endScale = rand(0.25, 0.55);
         const peak = rand(0.42, 0.88);
-        const color = src.color || pickDustColor(palette);
+        const color = source.color || pickDustColor(palette);
 
         const span = document.createElement('span');
         span.className = 'dust-glyph';
