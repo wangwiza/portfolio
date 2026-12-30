@@ -20,7 +20,11 @@ const externalLinksPlugin = {
 export default defineConfig({
   site: 'https://wangwiza.com',
   trailingSlash: 'always',
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      filter: (page) => !new URL(page).pathname.match(/^\/404\/?$/),
+    }),
+  ],
   markdown: {
     processor: satteri({
       hastPlugins: [externalLinksPlugin],

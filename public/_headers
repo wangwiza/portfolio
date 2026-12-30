@@ -1,0 +1,35 @@
+# Workers Static Assets header rules. Rules are matched in alphabetical
+# (UTF-8 byte) order of the path, so narrower rules detach the broad
+# Cache-Control value before setting their own to avoid joined directives.
+
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/_astro/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/favicon.ico
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+
+/favicon.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+
+/genshin_impact_drip_font.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
+/og-default.png
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+/teyvat-script.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
+# Keep staging/preview and production workers.dev hostnames out of search indexes.
+# Preview URLs are already noindex; this also covers the production workers.dev URL.
+https://:worker.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex

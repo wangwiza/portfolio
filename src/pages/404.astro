@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Page not found"
+  description="The page you requested could not be found."
+  noindex
+>
+  <h1>page not found</h1>
+  <p>This page doesn't exist or has moved.</p>
+  <p><a href="/">return home</a></p>
+</BaseLayout>
+
+<style>
+  main a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+</style>
