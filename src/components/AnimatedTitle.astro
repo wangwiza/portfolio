@@ -363,8 +363,9 @@ import Staff from '../assets/home/staff.svg';
 
   const initSiteTitle = () => {
     const link = document.querySelector<HTMLElement>('[data-title-link]');
-    const title = link?.querySelector<HTMLElement>('[data-title]');
-    if (!link || !title || title.dataset.titleReady === 'true') return;
+    const titleMatch = link?.querySelector<HTMLElement>('[data-title]');
+    if (!link || !titleMatch || titleMatch.dataset.titleReady === 'true') return;
+    const title = titleMatch;
     title.dataset.titleReady = 'true';
 
     const tokens = Array.from(title.querySelectorAll<HTMLElement>('.token'));

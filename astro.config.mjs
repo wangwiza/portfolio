@@ -7,7 +7,7 @@ const externalLinksPlugin = {
   name: 'external-links',
   element: {
     filter: ['a'],
-    visit(node, ctx) {
+    visit(/** @type {any} */ node, /** @type {any} */ ctx) {
       const href = node.properties?.href;
       if (typeof href !== 'string' || !/^https?:\/\//i.test(href)) return;
       ctx.setProperty(node, 'target', '_blank');
@@ -40,7 +40,7 @@ export default defineConfig({
       provider: fontProviders.fontsource(),
       name: 'Source Serif 4',
       cssVariable: '--font-source-serif-4',
-      weights: ['200 900'],
+      weights: ['400', '700'],
       styles: ['normal'],
       subsets: ['latin'],
       fallbacks: ['serif'],

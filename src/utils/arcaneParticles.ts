@@ -208,6 +208,7 @@ export function createArcaneParticleField(canvas: HTMLCanvasElement): ArcanePart
       destroy() {},
     };
   }
+  const ctx = context;
 
   const particles = buildParticles();
   let atlases = buildAtlases(readPalette());
@@ -403,7 +404,7 @@ export function createArcaneParticleField(canvas: HTMLCanvasElement): ArcanePart
 
   function drawFrame(now: number): void {
     if (width < 2 || height < 2) return;
-    context.clearRect(0, 0, width, height);
+    ctx.clearRect(0, 0, width, height);
     const time = reducedMotion ? 0 : (now - clockStart) / 1000;
     const transitioning = mode === 'gather' || mode === 'dissolve';
     const duration =
@@ -450,8 +451,8 @@ export function createArcaneParticleField(canvas: HTMLCanvasElement): ArcanePart
         0,
         1,
       );
-      context.globalAlpha = alpha;
-      context.drawImage(
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(
         atlas.canvas,
         atlasCol * atlas.cell,
         atlasRow * atlas.cell,
@@ -463,7 +464,7 @@ export function createArcaneParticleField(canvas: HTMLCanvasElement): ArcanePart
         size,
       );
     }
-    context.globalAlpha = 1;
+    ctx.globalAlpha = 1;
   }
 
   function cancelFrame(): void {
@@ -549,7 +550,7 @@ export function createArcaneParticleField(canvas: HTMLCanvasElement): ArcanePart
     dpr = nextDpr;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawFrame(performance.now());
   }
 

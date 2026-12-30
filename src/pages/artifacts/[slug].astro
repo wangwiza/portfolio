@@ -4,6 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArtifactDetail from '../../components/ArtifactDetail.astro';
 import { getArtifactOverview, getArtifacts } from '../../utils/content';
 import { getArtifactMetaDescription } from '../../utils/seo';
+import { SITE } from '../../consts';
 
 export async function getStaticPaths() {
   const artifacts = await getArtifacts();
@@ -23,7 +24,7 @@ const position = category === 'professional' ? artifact.data.position : null;
 const { url, repo } = artifact.data;
 const metaTitle = position ? `${title} — ${position}` : `${title} — ${sector}`;
 const description = getArtifactMetaDescription(artifact);
-const siteUrl = Astro.site ?? new URL('https://wangwiza.com');
+const siteUrl = Astro.site ?? new URL(SITE.url);
 const canonical = new URL(`/artifacts/${artifact.id}/`, siteUrl).href;
 const siteRoot = new URL('/', siteUrl).href;
 const structuredData =

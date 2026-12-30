@@ -1,4 +1,5 @@
 export const SITE = {
+  url: 'https://wangwiza.com',
   title: 'William Wang',
   homeTitle: 'William Wang — Software Engineer',
   description:

@@ -186,18 +186,6 @@ const externalAttrs = (external: boolean) =>
     width: 100%;
   }
 
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
   .artifacts-layout {
     display: grid;
     grid-template-columns: minmax(10rem, 1fr) minmax(0, 48rem) minmax(10rem, 1fr);
@@ -622,8 +610,9 @@ const externalAttrs = (external: boolean) =>
 
   if (!(window as ArtifactsWindow).__artifactsInit) {
     (window as ArtifactsWindow).__artifactsInit = () => {
-      const root = document.querySelector<HTMLElement>('[data-artifacts-page]');
-      if (!root || root.dataset.artifactsReady === 'true') return;
+      const rootMatch = document.querySelector<HTMLElement>('[data-artifacts-page]');
+      if (!rootMatch || rootMatch.dataset.artifactsReady === 'true') return;
+      const root = rootMatch;
       root.dataset.artifactsReady = 'true';
 
       const entries = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-entry]'));
@@ -659,7 +648,6 @@ const externalAttrs = (external: boolean) =>
       const memory = { personal: 0, professional: 0 };
       let lastSide: 'personal' | 'professional' = 'personal';
       let activePreviewId = '';
-      let shownPreviewId = '';
       let stageState: StageState = 'idle';
       let transitionToken = 0;
       let transitionTimer: number | undefined;
@@ -836,8 +824,6 @@ const externalAttrs = (external: boolean) =>
           }
           node = walker.nextNode();
         }
-        range.detach();
-
         raw.sort((a, b) => a.y - b.y || a.x - b.x);
         const merged: ParticleTargetRect[] = [];
         for (const rect of raw) {
@@ -869,7 +855,7 @@ const externalAttrs = (external: boolean) =>
       function measurePanelRects(id: string): ParticleTargetRect[] {
         const panel = panels.get(id);
         if (!panel || !stage || !detailLayer) return [];
-        const previous = new Map<HTMLElement, boolean>();
+        const previous = new Map<HTMLElement, HTMLElement['hidden']>();
         for (const current of panels.values()) {
           previous.set(current, current.hidden);
           current.hidden = current !== panel;
@@ -911,14 +897,12 @@ const externalAttrs = (external: boolean) =>
       }
 
       function swapPanels(id: string) {
-        shownPreviewId = id;
         for (const [panelId, panel] of panels) {
           panel.hidden = panelId !== id;
         }
       }
 
       function hideAllPanels() {
-        shownPreviewId = '';
         for (const panel of panels.values()) panel.hidden = true;
       }
 
@@ -1259,7 +1243,7 @@ const externalAttrs = (external: boolean) =>
         typeof ResizeObserver !== 'undefined' && stage
           ? new ResizeObserver(() => refreshActiveTargets())
           : null;
-      stageResizeObserver?.observe(stage);
+      if (stageResizeObserver && stage) stageResizeObserver.observe(stage);
       document.fonts?.ready.then(() => {
         if (!destroyed) refreshActiveTargets();
       });
