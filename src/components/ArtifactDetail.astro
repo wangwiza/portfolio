@@ -3,7 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import { render } from 'astro:content';
 import { Image } from 'astro:assets';
 import ImageFallback from './ImageFallback.astro';
-import { formatYearRange } from '../utils/date';
+import { formatMonthRange } from '../utils/date';
 
 interface Props {
   artifact: CollectionEntry<'artifacts'>;
@@ -23,8 +23,7 @@ const {
 const { title, sector, category, startDate, endDate, cover, coverAlt, url, urlLabel, repo } =
   artifact.data;
 const position = category === 'professional' ? artifact.data.position : null;
-const yearRange = formatYearRange(startDate, endDate);
-const categoryLabel = category === 'professional' ? 'Professional' : 'Personal';
+const dateRange = category === 'professional' ? formatMonthRange(startDate, endDate) : null;
 const urlText = urlLabel ?? (category === 'professional' ? 'Website' : 'Live preview');
 const { Content } = await render(artifact);
 ---
@@ -36,15 +35,13 @@ const { Content } = await render(artifact);
     {headingLevel === 3 && <h3 class="detail-title" data-level={headingLevel}>{title}</h3>}
     {position && <p class="detail-position">{position}</p>}
     <p class="meta">
-      {category === 'professional' && (
+      {dateRange && (
         <>
-          <span>{yearRange}</span>
+          <span>{dateRange}</span>
           {' · '}
         </>
       )}
       {sector}
-      {' · '}
-      {categoryLabel}
     </p>
     {
       showLinks && (url || repo) && (

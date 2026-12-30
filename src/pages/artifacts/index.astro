@@ -71,34 +71,6 @@ const externalAttrs = (external: boolean) =>
       ) : (
         <>
         <div class="artifacts-layout">
-          <section class="artifact-column personal-column" aria-labelledby="personal-heading">
-            <h2 id="personal-heading">personal projects</h2>
-            <ul class="entry-list">
-              {personalEntries.map(({ artifact, target }) => (
-                <li class="index-item">
-                  <a
-                    class="index-entry personal-entry"
-                    href={target.href}
-                    data-entry
-                    data-artifact-id={artifact.id}
-                    data-side="personal"
-                    {...externalAttrs(target.external)}
-                  >
-                    {artifact.data.title}
-                  </a>
-                  <div
-                    class="inline-detail"
-                    id={`detail-${artifact.id}`}
-                    data-inline-panel={artifact.id}
-                    hidden
-                  >
-                    <ArtifactDetail artifact={artifact} headingLevel={3} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-
           <section class="artifact-column work-column" aria-labelledby="work-heading">
             <h2 id="work-heading">work experience</h2>
             <ul class="entry-list work-list">
@@ -117,6 +89,34 @@ const externalAttrs = (external: boolean) =>
                       <span class="work-company">{artifact.data.title}</span>
                       <span class="work-position">{position}</span>
                     </span>
+                  </a>
+                  <div
+                    class="inline-detail"
+                    id={`detail-${artifact.id}`}
+                    data-inline-panel={artifact.id}
+                    hidden
+                  >
+                    <ArtifactDetail artifact={artifact} headingLevel={3} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section class="artifact-column personal-column" aria-labelledby="personal-heading">
+            <h2 id="personal-heading">personal projects</h2>
+            <ul class="entry-list">
+              {personalEntries.map(({ artifact, target }) => (
+                <li class="index-item">
+                  <a
+                    class="index-entry personal-entry"
+                    href={target.href}
+                    data-entry
+                    data-artifact-id={artifact.id}
+                    data-side="personal"
+                    {...externalAttrs(target.external)}
+                  >
+                    {artifact.data.title}
                   </a>
                   <div
                     class="inline-detail"
@@ -197,12 +197,12 @@ const externalAttrs = (external: boolean) =>
   }
 
   .personal-column {
-    grid-column: 1;
+    grid-column: 3;
     grid-row: 1;
   }
 
   .work-column {
-    grid-column: 3;
+    grid-column: 1;
     grid-row: 1;
   }
 
@@ -480,14 +480,14 @@ const externalAttrs = (external: boolean) =>
       scrollbar-color: color-mix(in srgb, CanvasText 25%, transparent) transparent;
     }
 
-    .personal-column {
+    .work-column {
       justify-self: start;
-      width: min(100%, 12rem);
+      width: min(100%, 15rem);
     }
 
-    .work-column {
+    .personal-column {
       justify-self: end;
-      width: min(100%, 15rem);
+      width: min(100%, 12rem);
     }
 
     .artifact-stage {
@@ -654,7 +654,7 @@ const externalAttrs = (external: boolean) =>
         professional: entries.filter((entry) => entry.dataset.side === 'professional'),
       };
       const memory = { personal: 0, professional: 0 };
-      let lastSide: 'personal' | 'professional' = 'personal';
+      let lastSide: 'personal' | 'professional' = 'professional';
       let activePreviewId = '';
       let stageState: StageState = 'idle';
       let transitionToken = 0;
@@ -1235,11 +1235,11 @@ const externalAttrs = (external: boolean) =>
         event.preventDefault();
 
         if (key === 'h') {
-          focusSide('personal');
+          focusSide('professional');
           return;
         }
         if (key === 'l') {
-          focusSide('professional');
+          focusSide('personal');
           return;
         }
 
