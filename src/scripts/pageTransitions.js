@@ -252,6 +252,29 @@
   let contentAnimations = [];
   let activeSvtRestore = null;
 
+  const setDustActive = (active) => {
+    const wasActive = Boolean(window.__dustActive);
+    window.__dustActive = active;
+    if (wasActive && !active) {
+      document.dispatchEvent(new CustomEvent('dust:transition-end'));
+    }
+  };
+
+  const whenDustIdle = (callback) => {
+    if (!window.__dustActive) {
+      callback();
+      return () => {};
+    }
+    const onIdle = () => {
+      document.removeEventListener('dust:transition-end', onIdle);
+      callback();
+    };
+    document.addEventListener('dust:transition-end', onIdle);
+    return () => document.removeEventListener('dust:transition-end', onIdle);
+  };
+
+  window.__whenDustIdle = whenDustIdle;
+
   const cancelContentAnimations = () => {
     for (const animation of contentAnimations) {
       try {
@@ -326,7 +349,7 @@
       layer.replaceChildren();
       delete layer.dataset.active;
     }
-    window.__dustActive = false;
+    setDustActive(false);
     window.__dustNavigating = false;
   };
 
@@ -549,7 +572,7 @@
     }
     clearDustLayer();
     const runId = ++activeRunId;
-    window.__dustActive = true;
+    setDustActive(true);
     window.__dustNavigating = true;
     const startedAt = performance.now();
     const built = buildDust(layer);
@@ -614,7 +637,7 @@
       dissolveSpans = [];
       layer.replaceChildren();
       delete layer.dataset.active;
-      window.__dustActive = false;
+      setDustActive(false);
       window.__dustNavigating = false;
       if (fallbackHref) window.location.href = fallbackHref;
     };
@@ -673,7 +696,7 @@
       unlockTimer = window.setTimeout(() => {
         if (runId !== activeRunId) return;
         unlockTimer = 0;
-        window.__dustActive = false;
+        setDustActive(false);
       }, NEW_FADE_MS + 40);
     };
 

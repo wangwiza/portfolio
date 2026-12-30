@@ -315,8 +315,12 @@ const externalAttrs = (external: boolean) =>
     width: 100%;
     height: 100%;
     pointer-events: none;
-    opacity: 1;
+    opacity: 0;
     transition: opacity 240ms ease;
+  }
+
+  .artifact-particle-canvas[data-ready='true'] {
+    opacity: 1;
   }
 
   .artifact-detail-layer {
@@ -562,6 +566,7 @@ const externalAttrs = (external: boolean) =>
   import {
     createArcaneParticleField,
     PARTICLE_TIMING,
+    type ArcaneParticleField,
     type ParticleTargetRect,
   } from '../../utils/arcaneParticles';
 
@@ -569,6 +574,8 @@ const externalAttrs = (external: boolean) =>
     typeof globalThis & {
       __artifactsInit?: () => void;
       __artifactsCleanup?: () => void;
+      __dustActive?: boolean;
+      __whenDustIdle?: (callback: () => void) => () => void;
     };
 
   type StageState = 'idle' | 'forming' | 'showing' | 'dissolving';
@@ -660,7 +667,8 @@ const externalAttrs = (external: boolean) =>
       const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
       const isStacked = () => stackedQuery.matches;
       const prefersReducedMotion = () => reducedMotionQuery.matches;
-      const particleField = canvas ? createArcaneParticleField(canvas) : null;
+      let particleField: ArcaneParticleField | null = null;
+      let cancelDeferredParticleField: (() => void) | null = null;
       const quoteRoot = root.querySelector<HTMLElement>('.stage-quote [data-quote]');
       const jumpscare = root.querySelector<HTMLElement>('[data-tenna-jumpscare]');
       const tennaSprite = root.querySelector<HTMLElement>('[data-tenna-sprite]');
@@ -1094,6 +1102,48 @@ const externalAttrs = (external: boolean) =>
         }
       }
 
+      function initializeParticleField() {
+        if (destroyed || particleField || !canvas) return;
+        particleField = createArcaneParticleField(canvas);
+        if (isStacked()) {
+          particleField.pause();
+        } else if (
+          activePreviewId &&
+          (stageState === 'forming' || stageState === 'showing')
+        ) {
+          gatherPreviewTargets(activePreviewId);
+          if (stageState === 'showing') particleField.rest();
+        } else {
+          particleField.idle();
+        }
+        canvas.dataset.ready = 'true';
+      }
+
+      function scheduleParticleField() {
+        if (!canvas || destroyed || particleField) return;
+        const start = () => {
+          cancelDeferredParticleField = null;
+          initializeParticleField();
+        };
+        const transitionWindow = window as ArtifactsWindow;
+        if (transitionWindow.__dustActive) {
+          if (transitionWindow.__whenDustIdle) {
+            cancelDeferredParticleField = transitionWindow.__whenDustIdle(start);
+          } else {
+            const onIdle = () => {
+              document.removeEventListener('dust:transition-end', onIdle);
+              start();
+            };
+            document.addEventListener('dust:transition-end', onIdle);
+            cancelDeferredParticleField = () =>
+              document.removeEventListener('dust:transition-end', onIdle);
+          }
+          return;
+        }
+        const frame = requestAnimationFrame(start);
+        cancelDeferredParticleField = () => cancelAnimationFrame(frame);
+      }
+
       function onPointerEnter(event: PointerEvent) {
         if (isStacked() || event.pointerType === 'touch') return;
         const entry = event.currentTarget;
@@ -1232,9 +1282,12 @@ const externalAttrs = (external: boolean) =>
       });
 
       syncMode();
+      scheduleParticleField();
 
       (window as ArtifactsWindow).__artifactsCleanup = () => {
         destroyed = true;
+        cancelDeferredParticleField?.();
+        cancelDeferredParticleField = null;
         clearTransitionTimers();
         clearLeaveTimer();
         stopJumpscare(false);
@@ -1242,6 +1295,7 @@ const externalAttrs = (external: boolean) =>
         resetQuote();
         stageResizeObserver?.disconnect();
         particleField?.destroy();
+        particleField = null;
         for (const entry of entries) {
           entry.removeEventListener('pointerenter', onPointerEnter);
           entry.removeEventListener('pointerleave', onPointerLeave);
