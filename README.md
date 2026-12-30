@@ -144,8 +144,9 @@ The site is a static-assets-only Cloudflare Worker configured in `wrangler.jsonc
 - **Preview command:** `npx wrangler preview`
 
 Workers Builds creates and manages its own API token, so no Cloudflare secrets are stored in GitHub.
-Preview URLs and the production `workers.dev` hostname are kept out of search indexes via
-`public/_headers`; the canonical production origin is `https://wangwiza.com`.
+The canonical production origin is `https://wangwiza.com`, and the production `workers.dev` route is
+disabled (`workers_dev: false`). Preview URLs remain available on `workers.dev`
+(`preview_urls: true`) and are kept out of search indexes by Cloudflare and `public/_headers`.
 
 `wrangler.jsonc` sets `html_handling` to `auto-trailing-slash` (matching Astro's
 `trailingSlash: 'always'`) and `not_found_handling` to `404-page`, which serves the built
