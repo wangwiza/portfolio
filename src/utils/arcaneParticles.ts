@@ -93,6 +93,7 @@ export interface ArcaneParticleField {
 const GLYPHS = Array.from(PARTICLE_CONFIG.glyphs);
 const GLYPH_COUNT = GLYPHS.length;
 const ATLAS_CELL_CSS = 34;
+const TARGET_SCALE = 1.03;
 const ATLAS_SCALE = 2;
 const ATLAS_CELL = ATLAS_CELL_CSS * ATLAS_SCALE;
 const FONT_STACK = '"Source Serif 4", "Noto Sans Runic", "Segoe UI Symbol", serif';
@@ -268,7 +269,7 @@ export function createArcaneParticleField(canvas: HTMLCanvasElement): ArcanePart
     return {
       x: particle.targetX,
       y: particle.targetY,
-      scale: 1.03,
+      scale: TARGET_SCALE,
       energy: 0.26,
     };
   }
@@ -343,8 +344,13 @@ export function createArcaneParticleField(canvas: HTMLCanvasElement): ArcanePart
       const ry = rect.y - pad;
       const rw = rect.width + pad * 2;
       const rh = rect.height + pad * 2;
-      particle.targetX = rx + particle.targetU * rw;
-      particle.targetY = ry + particle.targetV * rh;
+      const radius = (particle.size * TARGET_SCALE) / 2;
+      const minX = radius;
+      const maxX = Math.max(radius, width - radius);
+      const minY = radius;
+      const maxY = Math.max(radius, height - radius);
+      particle.targetX = clamp(rx + particle.targetU * rw, minX, maxX);
+      particle.targetY = clamp(ry + particle.targetV * rh, minY, maxY);
     }
   }
 
@@ -391,11 +397,18 @@ export function createArcaneParticleField(canvas: HTMLCanvasElement): ArcanePart
     const arcX = (-dy / distance) * arc;
     const arcY = (dx / distance) * arc;
 
+    const scale = from.scale + (destination.scale - from.scale) * eased;
+    const radius = (particle.size * scale) / 2;
+    const minX = radius;
+    const maxX = Math.max(radius, width - radius);
+    const minY = radius;
+    const maxY = Math.max(radius, height - radius);
+
     return {
       point: {
-        x: from.x + (destination.x - from.x) * eased + swirlX + arcX,
-        y: from.y + (destination.y - from.y) * eased + swirlY + arcY,
-        scale: from.scale + (destination.scale - from.scale) * eased,
+        x: clamp(from.x + (destination.x - from.x) * eased + swirlX + arcX, minX, maxX),
+        y: clamp(from.y + (destination.y - from.y) * eased + swirlY + arcY, minY, maxY),
+        scale,
         energy: from.energy + (destination.energy - from.energy) * eased,
       },
       eased,

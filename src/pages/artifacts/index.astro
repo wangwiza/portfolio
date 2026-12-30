@@ -326,6 +326,7 @@ const externalAttrs = (external: boolean) =>
     width: 100%;
     max-width: 42rem;
     max-height: 100%;
+    padding-top: 1.5rem;
     overflow: hidden;
     pointer-events: none;
     opacity: 0;
@@ -654,7 +655,6 @@ const externalAttrs = (external: boolean) =>
       let swapTimer: number | undefined;
       let leaveTimer: number | undefined;
       let pointerEntry: HTMLAnchorElement | null = null;
-      let pointerOverStage = false;
       let destroyed = false;
       const stackedQuery = window.matchMedia('(max-width: 900px), (hover: none)');
       const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -936,10 +936,10 @@ const externalAttrs = (external: boolean) =>
       function scheduleClear() {
         if (isStacked()) return;
         clearLeaveTimer();
-        if (pointerEntry || pointerOverStage || hasEntryFocus()) return;
+        if (pointerEntry || hasEntryFocus()) return;
         leaveTimer = window.setTimeout(() => {
           leaveTimer = undefined;
-          if (pointerEntry || pointerOverStage || hasEntryFocus()) return;
+          if (pointerEntry || hasEntryFocus()) return;
           clearPreview();
         }, PARTICLE_TIMING.leaveDelay);
       }
@@ -1063,7 +1063,6 @@ const externalAttrs = (external: boolean) =>
         clearTransitionTimers();
         clearLeaveTimer();
         pointerEntry = null;
-        pointerOverStage = false;
         activePreviewId = '';
         setActiveEntries('');
         hideAllPanels();
@@ -1108,19 +1107,6 @@ const externalAttrs = (external: boolean) =>
         if (event.pointerType === 'touch') return;
         const entry = event.currentTarget;
         if (pointerEntry === entry) pointerEntry = null;
-        scheduleClear();
-      }
-
-      function onStagePointerEnter(event: PointerEvent) {
-        if (isStacked() || event.pointerType === 'touch') return;
-        if (!activePreviewId) return;
-        pointerOverStage = true;
-        clearLeaveTimer();
-      }
-
-      function onStagePointerLeave(event: PointerEvent) {
-        if (event.pointerType === 'touch') return;
-        pointerOverStage = false;
         scheduleClear();
       }
 
@@ -1172,7 +1158,6 @@ const externalAttrs = (external: boolean) =>
           if (!activePreviewId && stageState === 'idle') return;
           event.preventDefault();
           pointerEntry = null;
-          pointerOverStage = false;
           const focused = document.activeElement;
           if (focused instanceof HTMLElement && focused.closest('[data-entry]')) {
             focused.blur();
@@ -1230,8 +1215,6 @@ const externalAttrs = (external: boolean) =>
         entry.addEventListener('pointerenter', onPointerEnter);
         entry.addEventListener('pointerleave', onPointerLeave);
       }
-      stage?.addEventListener('pointerenter', onStagePointerEnter);
-      stage?.addEventListener('pointerleave', onStagePointerLeave);
       quoteRoot?.addEventListener('quote:complete', onQuoteComplete);
       root.addEventListener('focusin', onFocusIn);
       root.addEventListener('focusout', onFocusOut);
@@ -1263,8 +1246,6 @@ const externalAttrs = (external: boolean) =>
           entry.removeEventListener('pointerenter', onPointerEnter);
           entry.removeEventListener('pointerleave', onPointerLeave);
         }
-        stage?.removeEventListener('pointerenter', onStagePointerEnter);
-        stage?.removeEventListener('pointerleave', onStagePointerLeave);
         root.removeEventListener('focusin', onFocusIn);
         root.removeEventListener('focusout', onFocusOut);
         root.removeEventListener('click', onClick);
