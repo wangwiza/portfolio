@@ -244,11 +244,22 @@ const externalAttrs = (external: boolean) =>
     text-underline-offset: 0.2em;
     outline-offset: 2px;
     scroll-margin-block: 5rem;
+    transition:
+      background-color 180ms ease,
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .index-entry:hover,
-  .index-entry.is-active {
+  .index-entry:hover {
     background: color-mix(in srgb, CanvasText 5%, transparent);
+  }
+
+  :where(.index-item:has(+ .index-item .is-active)) > .index-entry,
+  :where(.index-item:has(.is-active) + .index-item) > .index-entry {
+    background: color-mix(in srgb, CanvasText 3%, transparent);
+  }
+
+  .index-entry.is-active {
+    background: color-mix(in srgb, CanvasText 11%, transparent);
   }
 
   .personal-entry:hover,
@@ -256,6 +267,14 @@ const externalAttrs = (external: boolean) =>
   .work-entry:hover .work-company,
   .work-entry.is-active .work-company {
     text-decoration: underline;
+  }
+
+  .work-entry.is-active {
+    transform: translateX(0.45rem);
+  }
+
+  .personal-entry.is-active {
+    transform: translateX(-0.45rem);
   }
 
   .index-entry:focus-visible {
@@ -424,6 +443,8 @@ const externalAttrs = (external: boolean) =>
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .index-entry,
+    .index-entry.is-active,
     .artifact-particle-canvas,
     .artifact-detail-layer,
     .stage-quote,
@@ -431,6 +452,11 @@ const externalAttrs = (external: boolean) =>
     .artifact-stage[data-state='showing'] .artifact-particle-canvas,
     .artifact-stage[data-state='showing'] .artifact-detail-layer {
       transition: none;
+    }
+
+    .index-entry,
+    .index-entry.is-active {
+      transform: none;
     }
 
     .artifact-detail-layer {
@@ -482,12 +508,18 @@ const externalAttrs = (external: boolean) =>
 
     .work-column {
       justify-self: start;
-      width: min(100%, 15rem);
+      width: calc(min(100%, 15rem) + 1.25rem);
+      margin-left: -0.5rem;
+      padding-left: 0.5rem;
+      padding-right: 1rem;
     }
 
     .personal-column {
       justify-self: end;
-      width: min(100%, 12rem);
+      width: calc(min(100%, 12rem) + 1.25rem);
+      margin-right: -0.25rem;
+      padding-left: 1rem;
+      padding-right: 0.5rem;
     }
 
     .artifact-stage {

@@ -20,6 +20,14 @@ const externalLinksPlugin = {
 export default defineConfig({
   site: 'https://wangwiza.com',
   trailingSlash: 'always',
+  image: {
+    service: {
+      entrypoint: 'astro/assets/services/sharp',
+      config: {
+        avif: { effort: 0 },
+      },
+    },
+  },
   integrations: [
     sitemap({
       filter: (page) => !new URL(page).pathname.match(/^\/404\/?$/),

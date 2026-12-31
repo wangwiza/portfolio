@@ -14,7 +14,7 @@ import reviewImage from '../assets/about/me-when-no-review.jpg';
 const withAboutPreview = async (item: { src: typeof bandImage; alt: string; caption: string }) => {
   const preview = await getImage({
     src: item.src,
-    width: 960,
+    width: 720,
     format: 'webp',
   });
   return { ...item, previewSrc: preview.src };
@@ -88,8 +88,7 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
           widths={[480, 720, 960, 1280]}
           sizes="(max-width: 900px) 60vw, 34rem"
           quality={72}
-          loading="eager"
-          fetchpriority="high"
+          priority 
         />
       </div>
     </section>

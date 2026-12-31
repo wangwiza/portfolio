@@ -2,7 +2,7 @@
 title: hello world
 description: The first post on the new site — what this journal is for and what to expect.
 pubDate: 2026-12-26
-# cover: ../../assets/journal/hello-world/cover.png
+# cover: ../../assets/journal/hello-world/cover.jpg
 # coverAlt: A blue gradient card with the words Hello World
 ---
 
