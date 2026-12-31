@@ -207,11 +207,6 @@ const jsonLd = JSON.stringify({
       })();
     </script>
     <script src="../scripts/pageTransitions.js"></script>
-    <script>
-      import { navigate } from 'astro:transitions/client';
-
-      (window as Window & { __astroNavigate?: typeof navigate }).__astroNavigate = navigate;
-    </script>
     <title>{pageTitle}</title>
   </head>
   <body class={isHome ? 'home-page' : undefined}>
@@ -513,6 +508,17 @@ const jsonLd = JSON.stringify({
   :root[data-page-transition='collection']::view-transition-new(root) {
     mix-blend-mode: normal;
     animation: collection-fade-in 0.2s ease both;
+  }
+
+  :root[data-page-transition='dust']:not([data-theme-transition])::view-transition {
+    background: none;
+    animation: none;
+  }
+
+  :root[data-page-transition='dust']:not([data-theme-transition])::view-transition-old(root),
+  :root[data-page-transition='dust']:not([data-theme-transition])::view-transition-new(root) {
+    animation: none !important;
+    opacity: 0 !important;
   }
 
   @keyframes collection-fade-out {

@@ -250,7 +250,6 @@
   let dissolveCleanupTimer = 0;
   let unlockTimer = 0;
   let contentAnimations = [];
-  let activeSvtRestore = null;
 
   const setDustActive = (active) => {
     const wasActive = Boolean(window.__dustActive);
@@ -323,11 +322,6 @@
 
   const clearDustLayer = () => {
     activeRunId += 1;
-    if (activeSvtRestore) {
-      const restore = activeSvtRestore;
-      activeSvtRestore = null;
-      restore();
-    }
     if (dissolveCleanupTimer) {
       window.clearTimeout(dissolveCleanupTimer);
       dissolveCleanupTimer = 0;
@@ -562,14 +556,11 @@
     if (!ambientState.raf) ambientState.raf = requestAnimationFrame(tickAmbient);
   };
 
-  const startDustNavigation = (href) => {
+  const startDustTransition = (event) => {
     if (window.__dustActive) return;
-    const navigate = window.__astroNavigate;
     const layer = document.getElementById('dust-layer');
-    if (!navigate || !layer) {
-      window.location.href = href;
-      return;
-    }
+    if (!layer) return;
+
     clearDustLayer();
     const runId = ++activeRunId;
     setDustActive(true);
@@ -578,49 +569,15 @@
     const built = buildDust(layer);
     dissolveSpans = built.spans;
     const maxEnd = built.maxEnd;
+    const href = event.to.href;
     hideContentImmediately();
 
-    const originalStartViewTransition = document.startViewTransition;
-    let fakeStartViewTransition = null;
-    let pendingUpdate = null;
-    let updateStarted = false;
-    let updateResolve;
-    let updateReject;
     let aborted = false;
-
-    let swapTimer = 0;
     let watchdogTimer = 0;
 
-    const updateCallbackDone = new Promise((resolve, reject) => {
-      updateResolve = resolve;
-      updateReject = reject;
-    });
-
-    const restoreVT = () => {
-      if (
-        fakeStartViewTransition &&
-        document.startViewTransition === fakeStartViewTransition
-      ) {
-        document.startViewTransition = originalStartViewTransition;
-      }
-      if (activeSvtRestore === restoreVT) activeSvtRestore = null;
-    };
-
-    const abortRun = (restoreContent, fallbackHref) => {
-      if (aborted) return;
-      aborted = true;
-      window.clearTimeout(swapTimer);
-      window.clearTimeout(watchdogTimer);
-      document.removeEventListener('astro:after-swap', onAfterSwap);
-      restoreVT();
-      if (runId !== activeRunId) {
-        if (fallbackHref) window.location.href = fallbackHref;
-        return;
-      }
-      if (restoreContent) {
-        cancelContentAnimations();
-        restoreHiddenContent();
-      }
+    function restore() {
+      cancelContentAnimations();
+      restoreHiddenContent();
       if (dissolveCleanupTimer) {
         window.clearTimeout(dissolveCleanupTimer);
         dissolveCleanupTimer = 0;
@@ -639,48 +596,35 @@
       delete layer.dataset.active;
       setDustActive(false);
       window.__dustNavigating = false;
+    }
+
+    function abortRun(fallbackHref) {
+      if (aborted) return;
+      aborted = true;
+      document.removeEventListener('astro:after-swap', onAfterSwap);
+      event.signal.removeEventListener('abort', onAbort);
+      window.clearTimeout(watchdogTimer);
+      watchdogTimer = 0;
+      if (runId !== activeRunId) {
+        if (fallbackHref) window.location.href = fallbackHref;
+        return;
+      }
+      restore();
       if (fallbackHref) window.location.href = fallbackHref;
-    };
+    }
 
-    const runUpdate = () => {
-      if (updateStarted || !pendingUpdate) return;
-      updateStarted = true;
-      window.clearTimeout(swapTimer);
-      const update = pendingUpdate;
-      pendingUpdate = null;
-      Promise.resolve()
-        .then(() => update())
-        .then(
-          () => updateResolve(),
-          (error) => updateReject(error),
-        );
-    };
+    function onAbort() {
+      abortRun();
+    }
 
-    fakeStartViewTransition = (update) => {
-      pendingUpdate = update;
-      const wait = Math.max(0, SWAP_DELAY_MS - (performance.now() - startedAt));
-      swapTimer = window.setTimeout(runUpdate, wait);
-      return {
-        updateCallbackDone,
-        ready: updateCallbackDone,
-        finished: updateCallbackDone.catch(() => {}),
-        skipTransition() {
-          if (!updateStarted && pendingUpdate) {
-            window.clearTimeout(swapTimer);
-            runUpdate();
-          }
-        },
-        types: new Set(),
-      };
-    };
-
-    const onAfterSwap = () => {
+    function onAfterSwap() {
       if (aborted) return;
       document.removeEventListener('astro:after-swap', onAfterSwap);
+      event.signal.removeEventListener('abort', onAbort);
       if (runId !== activeRunId) return;
 
       window.clearTimeout(watchdogTimer);
-      restoreVT();
+      watchdogTimer = 0;
       window.__dustNavigating = false;
       cancelContentAnimations();
       fadeInContent();
@@ -698,21 +642,24 @@
         unlockTimer = 0;
         setDustActive(false);
       }, NEW_FADE_MS + 40);
+    }
+
+    const originalLoader = event.loader;
+    event.loader = async () => {
+      await originalLoader();
+      if (event.defaultPrevented || aborted) return;
+      const wait = Math.max(0, SWAP_DELAY_MS - (performance.now() - startedAt));
+      if (wait > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, wait));
+      }
     };
 
     document.addEventListener('astro:after-swap', onAfterSwap);
-    document.startViewTransition = fakeStartViewTransition;
-    activeSvtRestore = restoreVT;
+    event.signal.addEventListener('abort', onAbort, { once: true });
     watchdogTimer = window.setTimeout(() => {
       if (aborted || runId !== activeRunId) return;
-      abortRun(true, href);
+      abortRun(href);
     }, 5000);
-
-    Promise.resolve()
-      .then(() => navigate(href))
-      .catch(() => {
-        if (runId === activeRunId) abortRun(true);
-      });
   };
 
   if (!window.__transitionBound) {
@@ -749,51 +696,9 @@
     window.addEventListener(
       'click',
       (event) => {
-        if (event.defaultPrevented) return;
-        const target =
-          event.target instanceof Element ? event.target.closest('a[href]') : null;
-        if (!target) return;
-        if (
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        )
-          return;
-        if ((target.target && target.target !== '_self') || target.hasAttribute('download'))
-          return;
-        if (target.hasAttribute('data-astro-reload')) return;
-        let url;
-        try {
-          url = new URL(target.href, location.href);
-        } catch {
-          return;
-        }
-        if (url.origin !== location.origin) return;
-
-        if (window.__dustActive) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          return;
-        }
-
-        const current = new URL(location.href);
-        if (
-          normalizePath(url.pathname) === normalizePath(current.pathname) &&
-          url.search === current.search
-        ) {
-          event.preventDefault();
-          if (url.hash !== current.hash && url.hash) location.hash = url.hash;
-          return;
-        }
-
-        if (transitionFor(current.pathname, url.pathname) !== 'dust') return;
-        if (prefersReducedMotion()) return;
-
+        if (!window.__dustActive) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        startDustNavigation(url.href);
       },
       true,
     );
@@ -801,8 +706,18 @@
     document.addEventListener('astro:before-preparation', (event) => {
       const fromPath = event.from?.pathname || location.pathname;
       const toPath = event.to?.pathname || location.pathname;
-      setPageTransition(transitionFor(fromPath, toPath));
-      if (!window.__dustNavigating) clearDustLayer();
+      const kind = transitionFor(fromPath, toPath);
+      setPageTransition(kind);
+      const isLinkNavigation = event.sourceElement instanceof Element;
+      if (
+        kind === 'dust' &&
+        isLinkNavigation &&
+        !prefersReducedMotion()
+      ) {
+        startDustTransition(event);
+      } else if (!window.__dustNavigating) {
+        clearDustLayer();
+      }
     });
 
     document.addEventListener('astro:before-swap', (event) => {
