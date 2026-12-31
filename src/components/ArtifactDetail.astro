@@ -11,6 +11,7 @@ interface Props {
   showImageFallback?: boolean;
   showLinks?: boolean;
   preview?: boolean;
+  priority?: boolean;
 }
 
 const {
@@ -19,6 +20,7 @@ const {
   showImageFallback = false,
   showLinks = true,
   preview = false,
+  priority = false,
 } = Astro.props;
 const { title, sector, category, startDate, endDate, cover, coverAlt, url, urlLabel, repo } =
   artifact.data;
@@ -70,8 +72,7 @@ const { Content } = await render(artifact);
           alt={coverAlt ?? ''}
           widths={[600, 1200]}
           sizes="(max-width: 736px) 100vw, 736px"
-          loading="lazy"
-          decoding="async"
+          priority={priority}
         />
       </div>
     ) : showImageFallback ? (
