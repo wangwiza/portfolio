@@ -75,7 +75,7 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
 ---
 
 <BaseLayout>
-  <div class="home-layout">
+  <div class="home-layout" data-hero-aspect={heroImage.width / heroImage.height}>
     <h1 class="visually-hidden">William Wang</h1>
     <section class="hero">
       <div class="hero-text">
@@ -86,7 +86,7 @@ const recentPosts = (await getJournalPosts()).slice(0, 3);
           formats={['avif']}
           fallbackFormat="webp"
           widths={[480, 720, 960, 1280]}
-          sizes="(max-width: 900px) 60vw, 34rem"
+          sizes="(max-width: 900px) min(60vw, 18rem), (max-height: 650px) 19rem, calc(67vh - 10rem)"
           quality={72}
           priority 
         />
@@ -367,7 +367,6 @@ if (!aboutWindow.__aboutMediaBound) {
   window.addEventListener('resize', refreshActivePanel, { passive: true });
   document.addEventListener('astro:before-swap', closePanels);
 
-  const heroAspect = 2 / 3;
   let heroResizeObserver: ResizeObserver | undefined;
 
   const syncHeroSize = () => {
@@ -381,6 +380,9 @@ if (!aboutWindow.__aboutMediaBound) {
       layout?.style.removeProperty('--hero-width');
       return;
     }
+    const parsedAspect = Number(layout.dataset.heroAspect);
+    const heroAspect =
+      Number.isFinite(parsedAspect) && parsedAspect > 0 ? parsedAspect : 2 / 3;
     layout.style.setProperty(
       '--hero-width',
       `${Math.round(sections.clientHeight * heroAspect)}px`,
