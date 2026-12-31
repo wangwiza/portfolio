@@ -7,11 +7,12 @@ site to Cloudflare Workers Static Assets via Workers Builds.
 
 ```text
 /
-├── public/                  # static files served as-is (favicons, robots.txt, fonts, OG image, _headers)
+├── public/                  # static files served as-is (favicons, robots.txt, OG image, _headers)
 ├── src/
-│   ├── assets/              # content images, optimized at build time
+│   ├── assets/              # images and local fonts, optimized at build time
 │   │   ├── about/
 │   │   ├── artifacts/<slug>/
+│   │   ├── fonts/
 │   │   ├── home/
 │   │   ├── journal/<slug>/
 │   │   └── origins/
@@ -50,9 +51,8 @@ site to Cloudflare Workers Static Assets via Workers Builds.
 ```
 
 Navigation has three lowercase links — artifacts, journal, and origins — and the site title
-links home. The home title uses the Genshin Impact DRIP display font and the quote uses the
-Teyvat Script font; body text uses Source Sans 3 and Source Serif 4, loaded and optimized by
-Astro's font API.
+links home. All fonts — the Genshin Impact DRIP display font, Teyvat Script, Source Sans 3,
+Source Serif 4, and Shippori Mincho — are loaded and optimized by Astro's font API.
 
 ## Adding content
 
@@ -106,7 +106,7 @@ Artifacts with `category: professional` appear under work experience and those w
 ### Home page
 
 The home page renders the title "WILLIAM WANG" in the Genshin Impact DRIP font
-(`public/genshin_impact_drip_font.woff2`). Styling and the desktop app-shell layout are scoped to
+(`src/assets/fonts/genshin_impact_drip_font.woff2`). Styling and the desktop app-shell layout are scoped to
 `src/pages/index.astro`; on desktop (`min-width: 901px` and `min-height: 651px`) the page locks to
 the viewport and scrolls only the left content column.
 

@@ -72,5 +72,33 @@ export default defineConfig({
         },
       },
     },
+    {
+      provider: fontProviders.local(),
+      name: 'Genshin Impact Drip',
+      cssVariable: '--font-genshin-impact-drip',
+      options: {
+        variants: [
+          {
+            src: ['./src/assets/fonts/genshin_impact_drip_font.woff2'],
+            weight: 'normal',
+            style: 'normal',
+          },
+        ],
+      },
+    },
+    {
+      provider: fontProviders.local(),
+      name: 'Teyvat Script',
+      cssVariable: '--font-teyvat-script',
+      options: {
+        variants: [
+          {
+            src: ['./src/assets/fonts/teyvat-script.woff2'],
+            weight: 'normal',
+            style: 'normal',
+          },
+        ],
+      },
+    },
   ],
 });

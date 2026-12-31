@@ -180,6 +180,8 @@ const jsonLd = JSON.stringify({
     <ClientRouter />
     <Font cssVariable="--font-source-sans-3" preload />
     <Font cssVariable="--font-source-serif-4" preload />
+    <Font cssVariable="--font-genshin-impact-drip" preload />
+    <Font cssVariable="--font-teyvat-script" preload />
     {usesMincho && <Font cssVariable="--font-shippori-mincho" preload />}
     <script is:inline>
       (() => {
@@ -228,18 +230,6 @@ const jsonLd = JSON.stringify({
 </html>
 
 <style is:global>
-  @font-face {
-    font-family: 'Teyvat Script';
-    src: url('/teyvat-script.woff2') format('woff2');
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: 'Genshin Impact Drip';
-    src: url('/genshin_impact_drip_font.woff2') format('woff2');
-    font-display: swap;
-  }
-
   :root {
     color-scheme: light dark;
     /* Star-dust transition palette. */

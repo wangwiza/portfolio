@@ -68,7 +68,7 @@ import Staff from '../assets/home/staff.svg';
     width: 100%;
     /* Room for the crown above and staff below the animated name. */
     padding-block: 1em 0.7em;
-    font-family: 'Genshin Impact Drip', serif;
+    font-family: var(--font-genshin-impact-drip), serif;
     /* Fits the widest animation state ("WILLIAM ZI ANG WANG") to the column. */
     font-size: 3.6rem;
     font-size: 7.8207cqw;
@@ -539,8 +539,11 @@ import Staff from '../assets/home/staff.svg';
       pendingStart = true;
       const cycle = generation;
       const fonts = document.fonts;
-      const fontLoad = fonts?.load
-        ? fonts.load('1em "Genshin Impact Drip"').catch(() => {})
+      const displayFont = getComputedStyle(document.documentElement)
+        .getPropertyValue('--font-genshin-impact-drip')
+        .trim();
+      const fontLoad = displayFont
+        ? document.fonts.load(`1em ${displayFont}`).catch(() => {})
         : Promise.resolve();
 
       Promise.all([fontLoad, Promise.resolve(fonts?.ready)]).then(() => {
