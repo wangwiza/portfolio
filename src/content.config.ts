@@ -12,7 +12,11 @@ const journal = defineCollection({
       draft: z.boolean().default(false),
       cover: image().optional(),
       coverAlt: z.string().optional(),
-    }),
+    })
+      .refine((data) => !data.cover || Boolean(data.coverAlt?.trim()), {
+        message: 'coverAlt is required when cover is set',
+        path: ['coverAlt'],
+      }),
 });
 
 const artifacts = defineCollection({
@@ -41,7 +45,10 @@ const artifacts = defineCollection({
         category: z.literal('professional'),
         position: z.string(),
       }),
-    ]);
+    ]).refine((data) => !data.cover || Boolean(data.coverAlt?.trim()), {
+      message: 'coverAlt is required when cover is set',
+      path: ['coverAlt'],
+    });
   },
 });
 
